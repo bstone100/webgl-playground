@@ -19,8 +19,8 @@ export function buildScene(gl) {
             scaleMatrix: Mat4.scale({x: random(0.75, 1.25), y: random(0.75, 1.25), z: random(0.75, 1.25)}),
             // orbit the origin
             animation: {
-                duration: 5000,
-                unit: "ms",
+                duration: 20,
+                unit: "s",
                 iterations: "infinite",
                 path: "spherical",
                 direction: "alternate",

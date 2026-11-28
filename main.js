@@ -39,14 +39,16 @@ for (const scene of sceneIndex) {
 let activeScene = null;
 let activeSceneInfo = null;
 
-async function setActiveScene() {
-
-    // handle both json and js scenes
-    // json we need to convert it from an object to tree to a class instance tree
-    // js its already a class tree
-
+async function handleSceneSelectionChange() {
     const fileName = selectSceneElement.value;
 
+    // let's save the user's selection
+    localStorage.setItem("selectedScene", fileName);
+
+   await loadScene(fileName);
+}
+
+async function loadScene(fileName) {
     if (fileName.endsWith(".json")) {
         const sceneObject = await fetch(`./scenes/${fileName}`).then(res => res.json());
 
@@ -112,9 +114,17 @@ async function setActiveScene() {
     }
 }
 
-selectSceneElement.addEventListener("change", setActiveScene);
+selectSceneElement.addEventListener("change", handleSceneSelectionChange);
 
-await setActiveScene();
+// await setActiveScene();
+
+// load the user's saved scene
+const selectedScene = localStorage.getItem("selectedScene");
+// need to set the correct item in the <select> and then load the scene
+if (selectedScene) {
+    selectSceneElement.value = selectedScene;
+}
+await handleSceneSelectionChange();
 
 const homeButton = document.querySelector("#home-button");
 

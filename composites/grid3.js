@@ -13,7 +13,8 @@ export class Grid3 extends SceneNode {
             // need to be 3 dimensions of rows/cols equivalent
             xSectors = 10,
             ySectors = 10,
-            zSectors = 10
+            zSectors = 10,
+            color
         } = props;
 
         this.xLength = xLength;
@@ -73,6 +74,10 @@ export class Grid3 extends SceneNode {
                 translationMatrix: Mat4.translate({x: xPos}),
                 parent: this
             }, gl);
+        }
+
+        if (color) {
+            this.setColor(color);
         }
     }
 }

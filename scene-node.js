@@ -1,5 +1,6 @@
 import {Mat4} from "./math/mat4.js";
 import {clamp, cubicBezier, easingFunction, lerp, lerpTransform, slerp} from "./math/utils.js";
+import {Color} from "./math/color.js";
 
 // a SceneNode has a transform but no geometry
 export class SceneNode {
@@ -64,6 +65,24 @@ export class SceneNode {
             parent.addChild(this);
         } else if (this.parent) {
             this.parent.removeChild(this);
+        }
+    }
+
+    isSceneObject() {
+        return false;
+    }
+
+    // recursively set color to this node's subtree
+    setColor(color) {
+        // if this object is a SceneObject, then set this.color, then recurse to children
+        // should copy the color, don't use the same reference
+
+        if (this.isSceneObject()) {
+            this.color = new Color(color);
+        }
+
+        for (const child of this.children) {
+            child.setColor(color);
         }
     }
 

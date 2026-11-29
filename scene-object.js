@@ -28,6 +28,10 @@ export class SceneObject extends SceneNode {
         this.material = material;
     }
 
+    isSceneObject() {
+        return true;
+    }
+
     setUp() {
         const vertexGLSL = this.material === "line" ? lineVertexGLSL : phongVertexGLSL;
         const fragmentGLSL = this.material === "line" ? lineFragmentGLSL : phongFragmentGLSL;

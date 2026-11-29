@@ -5,8 +5,6 @@ import {Color} from "../math/color.js";
 import {Vec3} from "../math/vec3.js";
 import {Mat4} from "../math/mat4.js";
 
-// should this extend SceneObject or SceneNode?
-// I'm going to do SceneObject, wait no, it should be SceneNode since we don't want draw() called on this object
 export class Axis extends SceneNode {
     #cylinder;
     #cone
@@ -40,8 +38,7 @@ export class Axis extends SceneNode {
                 // translate cone up by cylinder height plus cone height / 2
                 this.#cone.translationMatrix.setTranslation(new Vec3({y: this.#cylinder.height + this.#cone.height / 2}));
 
-                this.#cylinder.color = new Color({r: 0, g: 1, b: 0, a: 1});
-                this.#cone.color = new Color({r: 0, g: 1, b: 0, a: 1});
+                this.setColor(new Color({r: 0, g: 1, b: 0, a: 1}));
                 break;
             }
             case "X": {
@@ -62,8 +59,7 @@ export class Axis extends SceneNode {
                 this.#cylinder.translationMatrix.setTranslation(new Vec3({x: this.#cylinder.height / 2}));
                 this.#cone.translationMatrix.setTranslation(new Vec3({x: this.#cylinder.height + this.#cone.height / 2}));
 
-                this.#cylinder.color = new Color({r: 1, g: 0, b: 0, a: 1});
-                this.#cone.color = new Color({r: 1, g: 0, b: 0, a: 1});
+                this.setColor(new Color({r: 1, g: 0, b: 0, a: 1}));
                 break;
             }
             case "Z": {
@@ -85,8 +81,7 @@ export class Axis extends SceneNode {
                 this.#cylinder.translationMatrix.setTranslation(new Vec3({z: this.#cylinder.height / 2}));
                 this.#cone.translationMatrix.setTranslation(new Vec3({z: this.#cylinder.height + this.#cone.height / 2}));
 
-                this.#cylinder.color = new Color({r: 0, g: 0, b: 1, a: 1});
-                this.#cone.color = new Color({r: 0, g: 0, b: 1, a: 1});
+                this.setColor(new Color({r: 0, g: 0, b: 1, a: 1}));
                 break;
             }
         }

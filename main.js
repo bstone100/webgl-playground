@@ -361,9 +361,7 @@ window.addEventListener("mouseup", event => {
                     prevObj.removeChild(selectionWireframe);
                 }
                 if (currObj && currObj !== prevObj) {
-                    const aabb = currObj.getBoundingAABB();
-                    // a bounding aabb may not be centered at an object's origin because the object's children could be outside of the object's personal bounding box
-                    // we need to translate the box by the center of the aabb
+                    const aabb = currObj.getSubtreeAABB();
                     selectionWireframe = new Box({
                         width: aabb.width,
                         height: aabb.height,

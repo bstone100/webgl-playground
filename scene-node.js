@@ -122,7 +122,7 @@ export class SceneNode {
         this.setVisible(false);
     }
 
-    getBoundingAABB() {
+    getSubtreeAABB() {
         // find min and max of this object's aabb and the bounding aabb of each child
 
         let min = Point3.infinity;
@@ -136,18 +136,11 @@ export class SceneNode {
             isNull = false;
         }
 
-        // this is bugged
-        // we can't take the aabb, transform it to parent coordinates and then assume the aabb min and max are still the min and max
-        // after transforming the aabb to parent coordinates, we need to trace the 8 corners of the aabb and get an updated min and max
-
-        // another bug
-        // the bounding aabb isn't always centered around the origin of an object because its children could be outside of the object's personal bounding box
-        // that information is evident in the min and max point of the aabb, so whoever uses the aabb to make geometry is responsible for this
-
         for (const child of this.children) {
-            const aabb = child.getBoundingAABB();
+            const aabb = child.getSubtreeAABB();
             if (!aabb) continue;
 
+            // we need to transform all 8 vertices of the child's bounding box into parent space
             const childToParent = child.getLocalTransform();
             for (let vertex of aabb.getVertices()) {
                 vertex = childToParent.times(vertex);

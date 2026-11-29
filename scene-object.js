@@ -2,6 +2,7 @@ import {SceneNode} from "./scene-node.js";
 import {Color} from "./math/color.js";
 import {Point3} from "./math/point3.js";
 import {AABB} from "./math/aabb.js";
+import {maxPoint, minPoint} from "./math/utils.js";
 
 const phongVertexGLSL = await fetch("./materials/phong.vert.glsl").then(res => res.text());
 const phongFragmentGLSL = await fetch("./materials/phong.frag.glsl").then(res => res.text());
@@ -19,12 +20,10 @@ export class SceneObject extends SceneNode {
         super(props);
 
         const {
-            color = new Color({r: 1, g: 0, b: 0, a: 1}),
             material = "phong", // or "line" (for now),
         } = props;
 
         this.gl = gl; // store reference because it's needed for drawing
-        this.color = color;
         this.material = material;
     }
 
@@ -232,8 +231,8 @@ export class SceneObject extends SceneNode {
     getAABB() {
         // go through vertices and find min and max
 
-        const min = new Point3({x: Infinity, y: Infinity, z: Infinity});
-        const max = new Point3({x: -Infinity, y: -Infinity, z: -Infinity});
+        let min = Point3.infinity;
+        let max = Point3.negativeInfinity;
 
         // vertices are packed as a flat array
         const vertices = this.vertices;
@@ -243,14 +242,8 @@ export class SceneObject extends SceneNode {
                 y: vertices[i + 1],
                 z: vertices[i + 2]
             })
-
-            min.x = Math.min(min.x, vertex.x);
-            min.y = Math.min(min.y, vertex.y);
-            min.z = Math.min(min.z, vertex.z);
-
-            max.x = Math.max(max.x, vertex.x);
-            max.y = Math.max(max.y, vertex.y);
-            max.z = Math.max(max.z, vertex.z);
+            min = minPoint(min, vertex);
+            max = maxPoint(max, vertex);
         }
 
         return new AABB({min, max});

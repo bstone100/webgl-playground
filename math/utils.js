@@ -4,6 +4,7 @@ import {Vec3} from "./vec3.js";
 import {Mat4} from "./mat4.js";
 import {Vec4} from "./vec4.js";
 import {Point2} from "./point2.js";
+import {Point3} from "./point3.js";
 
 export function lerp(a, b, t) {
     if (typeof a === "number") {
@@ -215,7 +216,21 @@ export function random(min, max) {
     return lerp(min, max, Math.random());
 }
 
+export function minPoint(a, b) {
+    return new Point3({
+        x: Math.min(a.x, b.x),
+        y: Math.min(a.y, b.y),
+        z: Math.min(a.z, b.z)
+    });
+}
 
+export function maxPoint(a, b) {
+    return new Point3({
+        x: Math.max(a.x, b.x),
+        y: Math.max(a.y, b.y),
+        z: Math.max(a.z, b.z)
+    });
+}
 
 
 

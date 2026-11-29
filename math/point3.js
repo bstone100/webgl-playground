@@ -6,4 +6,11 @@ export class Point3 extends Vec3 {
 
         this.w = 1;
     }
+
+    static get infinity() {
+        return new Point3({x: Infinity, y: Infinity, z: Infinity});
+    }
+    static get negativeInfinity() {
+        return new Point3({x: -Infinity, y: -Infinity, z: -Infinity});
+    }
 }

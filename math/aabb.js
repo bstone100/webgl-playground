@@ -47,6 +47,29 @@ export class AABB {
         return this.front - this.back;
     }
 
+    get center() {
+        return new Point3({
+            x: this.left + this.width / 2,
+            y: this.bottom + this.height / 2,
+            z: this.back + this.depth / 2
+        });
+    }
+
+    getVertices() {
+        return [
+            // top face
+            new Point3({x: this.right, y: this.top, z: this.front}),
+            new Point3({x: this.right, y: this.top, z: this.back}),
+            new Point3({x: this.left, y: this.top, z: this.back}),
+            new Point3({x: this.left, y: this.top, z: this.front}),
+            // bottom face
+            new Point3({x: this.right, y: this.bottom, z: this.front}),
+            new Point3({x: this.right, y: this.bottom, z: this.back}),
+            new Point3({x: this.left, y: this.bottom, z: this.back}),
+            new Point3({x: this.left, y: this.bottom, z: this.front})
+        ];
+    }
+
     // return a t value
     intersectPlane(ray, plane) {
         switch (plane) {

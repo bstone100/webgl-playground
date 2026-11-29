@@ -15,6 +15,7 @@ import {
 import {Ray} from "./math/ray.js";
 import {Box} from "./meshes/box.js";
 import {Color} from "./math/color.js";
+import {classToClassName} from "./class-registry.js";
 
 const canvas = document.querySelector("canvas");
 const gl = canvas.getContext("webgl2");
@@ -299,6 +300,7 @@ let selectedObject = null;
 let selectionWireframe = null;
 
 const nameLabel = document.querySelector("#selected-object-name");
+const typeLabel = document.querySelector("#selected-object-type");
 const descriptionLabel = document.querySelector("#selected-object-description");
 const positionLabel = document.querySelector("#selected-object-position");
 const scaleLabel = document.querySelector("#selected-object-scale");
@@ -350,7 +352,7 @@ window.addEventListener("mouseup", event => {
                 };
                 hitTest(activeScene, ray, hitResult);
 
-                // console.log(hitResult);
+                console.log(hitResult);
 
                 const prevObj = selectedObject;
                 const currObj = hitResult.closestObject;
@@ -359,11 +361,14 @@ window.addEventListener("mouseup", event => {
                     prevObj.removeChild(selectionWireframe);
                 }
                 if (currObj && currObj !== prevObj) {
-                    const aabb = currObj.getAABB();
+                    const aabb = currObj.getBoundingAABB();
+                    // a bounding aabb may not be centered at an object's origin because the object's children could be outside of the object's personal bounding box
+                    // we need to translate the box by the center of the aabb
                     selectionWireframe = new Box({
                         width: aabb.width,
                         height: aabb.height,
                         depth: aabb.depth,
+                        translationMatrix: Mat4.translate(aabb.center),
                         material: "line",
                         color: new Color({r: 0, g: 0, b: 0, a: 1}),
                         parent: currObj
@@ -374,6 +379,7 @@ window.addEventListener("mouseup", event => {
 
                 if (selectedObject) {
                     nameLabel.textContent = selectedObject.name;
+                    typeLabel.textContent = classToClassName.get(selectedObject.constructor);
                     descriptionLabel.textContent = selectedObject.description;
                     positionLabel.textContent = selectedObject.translationMatrix.getTranslation().toString();
                     scaleLabel.textContent = selectedObject.scaleMatrix.getScale().toString();
@@ -381,6 +387,7 @@ window.addEventListener("mouseup", event => {
                     colorLabel.textContent = selectedObject.color.toString();
                 } else {
                     nameLabel.textContent = "";
+                    typeLabel.textContent = "";
                     descriptionLabel.textContent = "";
                     positionLabel.textContent = "";
                     scaleLabel.textContent = "";

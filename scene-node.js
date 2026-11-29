@@ -1,6 +1,8 @@
 import {Mat4} from "./math/mat4.js";
-import {clamp, cubicBezier, easingFunction, lerp, lerpTransform, slerp} from "./math/utils.js";
+import {clamp, cubicBezier, easingFunction, lerp, lerpTransform, maxPoint, minPoint, slerp} from "./math/utils.js";
 import {Color} from "./math/color.js";
+import {Point3} from "./math/point3.js";
+import {AABB} from "./math/aabb.js";
 
 // a SceneNode has a transform but no geometry
 export class SceneNode {
@@ -17,6 +19,7 @@ export class SceneNode {
             scaleMatrix = new Mat4,
             animation = null,
             isVisible = true,
+            color = new Color({r: 1, g: 0, b: 0, a: 1}),
             children = [],
             parent = null
         } = props;
@@ -34,6 +37,7 @@ export class SceneNode {
         this.animation?.keyframes?.sort((a, b) => a.t - b.t);
 
         this.isVisible = isVisible;
+        this.color = color;
 
         this.children = [];
         for (const child of children) {
@@ -96,15 +100,17 @@ export class SceneNode {
 
     // recursively set color to this node's subtree
     setColor(color) {
-        // if this object is a SceneObject, then set this.color, then recurse to children
-        // should copy the color, don't use the same reference
-
-        if (this.isSceneObject()) {
-            this.color = new Color(color);
-        }
-
+        this.color = new Color(color);
         for (const child of this.children) {
             child.setColor(color);
+        }
+    }
+
+    // recursive
+    setVisible(isVisible) {
+        this.isVisible = isVisible;
+        for (const child of this.children) {
+            child.setVisible(isVisible);
         }
     }
 
@@ -116,50 +122,43 @@ export class SceneNode {
         this.setVisible(false);
     }
 
-    // recursive
-    setVisible(isVisible) {
-        this.isVisible = isVisible;
-        for (const child of this.children) {
-            child.setVisible(isVisible);
-        }
-    }
-
-    // recursively build a box that bounds this object and its whole subtree
     getBoundingAABB() {
-        // we need to be tracking a total min and total max
-        // for every object in the subtree, we get its aabb, then update the total min and max
-        // we need to be careful that we're comparing vertices while in the same coordinate space
+        // find min and max of this object's aabb and the bounding aabb of each child
 
-        // const min = new Point3({x: Infinity, y: Infinity, z: Infinity});
-        // const max = new Point3({x: -Infinity, y: -Infinity, z: -Infinity});
-        //
-        // I'm not sure how to make this recursive yet, so let's just assume for now that this is some SceneObject and it has child SceneObjects that don't have any children
+        let min = Point3.infinity;
+        let max = Point3.negativeInfinity;
+        let isNull = true;
 
-        // we need get all the child aabbs, but we can't yet compare child aabb min and max to parent min and max
-        // we first need to convert child aabbs to parent space, which just multiply child aabb by child local transform
+        if (this.isSceneObject()) {
+            const aabb = this.getAABB();
+            min = minPoint(min, aabb.min)
+            max = maxPoint(max, aabb.max);
+            isNull = false;
+        }
 
-        // if (this.isSceneObject()) {
-        //     const parentAABB = this.getAABB();
-        //
-        // }
+        // this is bugged
+        // we can't take the aabb, transform it to parent coordinates and then assume the aabb min and max are still the min and max
+        // after transforming the aabb to parent coordinates, we need to trace the 8 corners of the aabb and get an updated min and max
 
-        // for (const child of this.children) {
-        //     const childAABB = child.getBoundingAABB();
-        //     const childToParent = child.getLocalTransform({});
-        // }
+        // another bug
+        // the bounding aabb isn't always centered around the origin of an object because its children could be outside of the object's personal bounding box
+        // that information is evident in the min and max point of the aabb, so whoever uses the aabb to make geometry is responsible for this
 
+        for (const child of this.children) {
+            const aabb = child.getBoundingAABB();
+            if (!aabb) continue;
 
-        // call private helper
-        // this.#getBoundingAABB({min, max});
+            const childToParent = child.getLocalTransform();
+            for (let vertex of aabb.getVertices()) {
+                vertex = childToParent.times(vertex);
+                min = minPoint(min, vertex);
+                max = maxPoint(max, vertex);
+            }
+            isNull = false;
+        }
 
-        // return new AABB({min, max});
-    }
-
-    // helper function
-    #getBoundingAABB({min, max}) {
-        // let's start with this object's children, for now assume t
-
-        //
+        if (isNull) return null;
+        return new AABB({min, max});
     }
 
     get defaultLocalTransform() {

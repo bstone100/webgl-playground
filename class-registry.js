@@ -25,6 +25,7 @@ import {Axis} from "./composite-meshes/axis.js";
 import {Axes} from "./composite-meshes/axes.js";
 import {Grid2} from "./meshes/grid2.js";
 import {Grid3} from "./composite-meshes/grid3.js";
+import {SceneRoot} from "./scene-root.js";
 
 export const classNameToClass = {
     "Axes": Axes,
@@ -53,7 +54,8 @@ export const classNameToClass = {
     "Torus": Torus,
     "Camera": Camera,
     "SceneNode": SceneNode,
-    "SceneObject": SceneObject
+    "SceneObject": SceneObject,
+    "SceneRoot": SceneRoot
 };
 
 export const classToClassName = new Map();

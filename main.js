@@ -15,12 +15,6 @@ import {
 import {Ray} from "./math/ray.js";
 import {Box} from "./meshes/box.js";
 import {Color} from "./math/color.js";
-import {Axes} from "./composite-meshes/axes.js";
-import {Camera} from "./camera.js";
-import {PointLight} from "./lights/point-light.js";
-import {AmbientLight} from "./lights/ambient-light.js";
-import {Grid2} from "./meshes/grid2.js";
-import {Grid3} from "./composite-meshes/grid3.js";
 
 const canvas = document.querySelector("canvas");
 const gl = canvas.getContext("webgl2");
@@ -36,116 +30,47 @@ for (const scene of sceneIndex) {
     selectSceneElement.insertAdjacentHTML("beforeend", `<option value="${scene.file}">${scene.name}</option>`);
 }
 
-// when the select value changes, fetch the active scene
-
 let activeScene = null;
-let activeSceneInfo = null;
 
 async function handleSceneSelectionChange() {
     const fileName = selectSceneElement.value;
 
-    // let's save the user's selection
     localStorage.setItem("selectedScene", fileName);
 
    await loadScene(fileName);
 }
 
 async function loadScene(fileName) {
+    let sceneRoot;
     if (fileName.endsWith(".json")) {
         const sceneObject = await fetch(`./scenes/${fileName}`).then(res => res.json());
-
-        // we should come up with a better way of doing this
-        // probably we should make a scene class that manages this data itself
-        const sceneInfo = {
-            ambientLights: [],
-            pointLights: [],
-            spotLights: [],
-            cameras: []
-        };
-        const sceneNode = objectToClassInstance(sceneObject, sceneInfo, gl);
-
-        if (sceneNode) {
-            activeScene = sceneNode;
-            activeSceneInfo = sceneInfo;
-            activeSceneInfo.startTime = performance.now();
-
-            // let's make some axes for the scene here
-            const axes = new Axes({
-                parent: sceneNode
-            }, gl);
-        }
+        sceneRoot = objectToClassInstance(sceneObject, gl);
     } else if (fileName.endsWith(".js")) {
         const module = await import(`./scenes/${fileName}`);
-        const sceneRoot = module.buildScene(gl);
-
-        // now sceneRoot is like sceneNode above except that we don't have sceneInfo
-
-        if (sceneRoot) {
-            activeScene = sceneRoot;
-            activeSceneInfo = {
-                ambientLights: [],
-                pointLights: [],
-                spotLights: [],
-                cameras: []
-            };
-
-            // let's just make a default camera and point light right here and ambient light
-
-            const camera = new Camera({
-                translationMatrix: Mat4.translate({x: 2, y: 1, z: 10}),
-                rotationMatrix: new Mat4({lookAt: new Vec3(), from: new Vec3({x: 2, y: 1, z: 10})})
-            });
-            camera.setParent(sceneRoot);
-            activeSceneInfo.cameras.push(camera);
-
-            const pointLight = new PointLight({
-                translationMatrix: Mat4.translate({x: 1, y: 2, z: 1})
-            });
-            pointLight.setParent(sceneRoot);
-            activeSceneInfo.pointLights.push(pointLight);
-
-            const ambientLight = new AmbientLight();
-            ambientLight.setParent(sceneRoot);
-            activeSceneInfo.ambientLights.push(ambientLight);
-
-            const axes = new Axes({}, gl);
-            axes.setParent(sceneRoot);
-
-            const grid = new Grid2({
-                color: new Color({r: 0, g: 0, b: 0, a: 0.5}),
-            }, gl);
-            grid.setParent(sceneRoot);
-
-            // const grid3 = new Grid3({
-            //     color: new Color({r: 0, g: 0, b: 0, a: 0.5}),
-            //     xSectors: 3,
-            //     ySectors: 3,
-            //     zSectors: 3
-            // }, gl);
-            // grid3.setParent(sceneRoot);
-
-            activeSceneInfo.startTime = performance.now();
-        }
+        sceneRoot = module.buildScene(gl);
+    }
+    if (sceneRoot) {
+        sceneRoot.startTime = performance.now();
+        activeScene = sceneRoot;
     }
 }
 
 selectSceneElement.addEventListener("change", handleSceneSelectionChange);
 
-// await setActiveScene();
-
 // load the user's saved scene
 const selectedScene = localStorage.getItem("selectedScene");
-// need to set the correct item in the <select> and then load the scene
+
 if (selectedScene) {
     selectSceneElement.value = selectedScene;
 }
+
 await handleSceneSelectionChange();
 
 const homeButton = document.querySelector("#home-button");
 
 homeButton.addEventListener("click", () => {
     // find camera
-    const camera = activeSceneInfo.cameras[0];
+    const camera = activeScene.getActiveCamera();
 
     const homePos = new Vec3({x: 3, y: 3, z: 3});
 
@@ -193,19 +118,18 @@ canvas.addEventListener("wheel", event => {
 
     // find the camera again
     // note: we need to make a camera even if there weren't any declared in the scene
-    const camera = activeSceneInfo.cameras[0];
+    const camera = activeScene.getActiveCamera();
 
     // get the cursor position in world space
     const cursorPos_world = canvasPosToWorld({
         x: event.offsetX,
         y: event.offsetY,
         canvas,
-        camera,
-        sceneInfo: activeSceneInfo
+        camera
     });
 
     // now form the ray from the camera to the cursor position
-    let cameraPos = camera.getWorldTransform(activeSceneInfo).getTranslation();
+    let cameraPos = camera.getWorldTransform().getTranslation();
 
     const cameraToCursorRay = new Ray({
         origin: cameraPos,
@@ -285,7 +209,7 @@ window.addEventListener("mousemove", event => {
             const deltaX_angle = deltaX_px * Math.PI / canvas.width;
             const deltaY_angle = deltaY_px * Math.PI / canvas.height;
 
-            const camera = activeSceneInfo.cameras[0];
+            const camera = activeScene.getActiveCamera();
             const currentPos = camera.translationMatrix.getTranslation();
 
             // we need to take spherical coordinates relative to the point of rotation
@@ -353,7 +277,7 @@ window.addEventListener("mousemove", event => {
 
             // do x first: move along right basis vector
 
-            const camera = activeSceneInfo.cameras[0];
+            const camera = activeScene.getActiveCamera();
             let currentPos = camera.translationMatrix.getTranslation();
             const rotationX = camera.rotationMatrix.getRotationX();
             const rotationY = camera.rotationMatrix.getRotationY();
@@ -399,7 +323,7 @@ window.addEventListener("mouseup", event => {
                 // first build the ray
 
                 // find the camera again
-                const camera = activeSceneInfo.cameras[0];
+                const camera = activeScene.getActiveCamera();
 
                 // need pos in canvas space, then world space
                 const canvasRect = canvas.getBoundingClientRect();
@@ -409,12 +333,11 @@ window.addEventListener("mouseup", event => {
                     x: x_canvas,
                     y: y_canvas,
                     canvas,
-                    camera,
-                    sceneInfo: activeSceneInfo
+                    camera
                 });
 
                 // build the ray
-                const cameraPos = camera.getWorldTransform(activeSceneInfo).getTranslation();
+                const cameraPos = camera.getWorldTransform().getTranslation();
                 const ray = new Ray({
                     origin: cameraPos,
                     direction: cursorPos_world.minus(cameraPos).normalize()
@@ -425,7 +348,7 @@ window.addEventListener("mouseup", event => {
                     minT: Infinity,
                     closestObject: null
                 };
-                hitTest(activeScene, ray, hitResult, activeSceneInfo);
+                hitTest(activeScene, ray, hitResult);
 
                 // console.log(hitResult);
 
@@ -442,9 +365,9 @@ window.addEventListener("mouseup", event => {
                         height: aabb.height,
                         depth: aabb.depth,
                         material: "line",
-                        color: new Color({r: 0, g: 0, b: 0, a: 1})
+                        color: new Color({r: 0, g: 0, b: 0, a: 1}),
+                        parent: currObj
                     }, gl);
-                    currObj.addChild(selectionWireframe);
                 }
 
                 selectedObject = hitResult.closestObject;
@@ -485,11 +408,11 @@ function draw() {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     // gl.enable(gl.CULL_FACE);
 
-    activeSceneInfo.currentTime = performance.now();
+    activeScene.currentTime = performance.now();
 
     // recursively draw the scene
     if (activeScene) {
-        drawSceneObject(activeScene, activeSceneInfo);
+        drawSceneObject(activeScene);
     }
 
     requestAnimationFrame(draw);

@@ -20,7 +20,7 @@ export class SceneObject extends SceneNode {
 
         const {
             color = new Color({r: 1, g: 0, b: 0, a: 1}),
-            material = "phong" // or "line" (for now)
+            material = "phong", // or "line" (for now),
         } = props;
 
         this.gl = gl; // store reference because it's needed for drawing
@@ -81,7 +81,9 @@ export class SceneObject extends SceneNode {
         this.gl.bufferData(this.gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(this.indices), this.gl.STATIC_DRAW);
     }
 
-    draw(sceneInfo) {
+    draw() {
+        if (!this.isVisible) return;
+
         // bind attributes here
 
         // this code links the vertex buffer on the GPU to the correct attribute in the vertex shader
@@ -108,8 +110,8 @@ export class SceneObject extends SceneNode {
         // lights only need to be passed for phong shading
 
         if (this.material === "phong") {
-            const pointLights = sceneInfo.pointLights;
-            const spotLights = sceneInfo.spotLights;
+            const pointLights = this.getSceneRoot().getPointLights();
+            const spotLights = this.getSceneRoot().getSpotLights();
 
             const maxLights = 10;
             // just grab the first 10
@@ -127,7 +129,7 @@ export class SceneObject extends SceneNode {
                 this.gl.uniformMatrix4fv(
                     this.gl.getUniformLocation(this.#shaderProgram, `u_spotLights[${i}].worldTransform`),
                     false,
-                    spotLight.getWorldTransform(sceneInfo).toArray()
+                    spotLight.getWorldTransform().toArray()
                 );
                 this.gl.uniform4fv(
                     this.gl.getUniformLocation(this.#shaderProgram, `u_spotLights[${i}].color`),
@@ -155,7 +157,7 @@ export class SceneObject extends SceneNode {
                 this.gl.uniformMatrix4fv(
                     this.gl.getUniformLocation(this.#shaderProgram, `u_pointLights[${i}].worldTransform`),
                     false,
-                    pointLight.getWorldTransform(sceneInfo).toArray()
+                    pointLight.getWorldTransform().toArray()
                 );
                 this.gl.uniform4fv(
                     this.gl.getUniformLocation(this.#shaderProgram, `u_pointLights[${i}].color`),
@@ -163,8 +165,8 @@ export class SceneObject extends SceneNode {
                 );
             }
 
-            // pass an ambient light color
-            const ambientLightColor = sceneInfo.ambientLights[0].color;
+            // pass an ambient light color (just handling one for now)
+            const ambientLightColor = this.getSceneRoot().getAmbientLights()[0].color;
             this.gl.uniform4fv(
                 this.gl.getUniformLocation(this.#shaderProgram, "u_ambientLightColor"),
                 ambientLightColor.toArray()
@@ -176,8 +178,8 @@ export class SceneObject extends SceneNode {
         // let's assume the scene has a camera
         // there might be multiple cameras but one of them will be considered active
         // there might also be no cameras in which case we'll need to make one
-        const camera = sceneInfo.cameras[0];
-        const cameraWorldTransform = camera.getWorldTransform(sceneInfo);
+        const camera = this.getSceneRoot().getActiveCamera();
+        const cameraWorldTransform = camera.getWorldTransform();
         const viewMatrix = cameraWorldTransform.toInverse();
 
         this.gl.uniformMatrix4fv(
@@ -212,7 +214,7 @@ export class SceneObject extends SceneNode {
         this.gl.uniformMatrix4fv(
             this.gl.getUniformLocation(this.#shaderProgram, "u_objectWorldTransform"),
             false,
-            this.getWorldTransform(sceneInfo).toArray()
+            this.getWorldTransform().toArray()
         );
 
         // now finally draw

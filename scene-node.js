@@ -16,6 +16,7 @@ export class SceneNode {
             rotationMatrix = new Mat4,
             scaleMatrix = new Mat4,
             animation = null,
+            isVisible = true,
             children = [],
             parent = null
         } = props;
@@ -23,12 +24,6 @@ export class SceneNode {
         this.name = name;
         this.description = description;
         this.notes = notes;
-
-        // we should store scale, rotation, translation separately
-        // every frame we'll compute the model transform by doing translation * rotation * scale
-        // and we need to pass the world transform to the vertex shader not the local transform
-        // so we'll need to walk the tree hierarchy up to the root to compute the world transform
-        // that means we need a reference to the parent node
 
         this.translationMatrix = translationMatrix;
         this.rotationMatrix = rotationMatrix;
@@ -38,7 +33,12 @@ export class SceneNode {
         // let's sort the animation keyframes by t
         this.animation?.keyframes?.sort((a, b) => a.t - b.t);
 
-        this.children = children;
+        this.isVisible = isVisible;
+
+        this.children = [];
+        for (const child of children) {
+            this.addChild(child);
+        }
         this.parent = parent;
         if (parent) {
             parent.addChild(this);
@@ -51,7 +51,9 @@ export class SceneNode {
             child.parent.removeChild(child);
         }
         child.parent = this;
-        this.children.push(child);
+        if (!this.children.includes(child)) {
+            this.children.push(child);
+        }
     }
 
     removeChild(child) {
@@ -61,15 +63,35 @@ export class SceneNode {
     }
 
     setParent(parent) {
+        if (this.parent) {
+            this.parent.removeChild(this);
+        }
         if (parent) {
             parent.addChild(this);
-        } else if (this.parent) {
-            this.parent.removeChild(this);
         }
     }
 
-    isSceneObject() {
-        return false;
+    // the following functions are helpers that will be overrided by the subclasses to help us prevent circular import dependendcies
+    // these classes are special, this isn't necessary for all subclasses
+    isSceneObject() {return false;}
+
+    // walk the tree to the root
+    // this value could be cached and just updated when it changes
+    getSceneRoot() {
+        let sceneNode = this;
+        while (sceneNode.parent) {
+            sceneNode = sceneNode.parent;
+        }
+        return sceneNode;
+    }
+
+    getSubtreeObjectsOfType(constructor, container) {
+        if (this.constructor === constructor) {
+            container.push(this);
+        }
+        for (const child of this.children) {
+            child.getSubtreeObjectsOfType(constructor, container);
+        }
     }
 
     // recursively set color to this node's subtree
@@ -84,6 +106,60 @@ export class SceneNode {
         for (const child of this.children) {
             child.setColor(color);
         }
+    }
+
+    show() {
+        this.setVisible(true);
+    }
+
+    hide() {
+        this.setVisible(false);
+    }
+
+    // recursive
+    setVisible(isVisible) {
+        this.isVisible = isVisible;
+        for (const child of this.children) {
+            child.setVisible(isVisible);
+        }
+    }
+
+    // recursively build a box that bounds this object and its whole subtree
+    getBoundingAABB() {
+        // we need to be tracking a total min and total max
+        // for every object in the subtree, we get its aabb, then update the total min and max
+        // we need to be careful that we're comparing vertices while in the same coordinate space
+
+        // const min = new Point3({x: Infinity, y: Infinity, z: Infinity});
+        // const max = new Point3({x: -Infinity, y: -Infinity, z: -Infinity});
+        //
+        // I'm not sure how to make this recursive yet, so let's just assume for now that this is some SceneObject and it has child SceneObjects that don't have any children
+
+        // we need get all the child aabbs, but we can't yet compare child aabb min and max to parent min and max
+        // we first need to convert child aabbs to parent space, which just multiply child aabb by child local transform
+
+        // if (this.isSceneObject()) {
+        //     const parentAABB = this.getAABB();
+        //
+        // }
+
+        // for (const child of this.children) {
+        //     const childAABB = child.getBoundingAABB();
+        //     const childToParent = child.getLocalTransform({});
+        // }
+
+
+        // call private helper
+        // this.#getBoundingAABB({min, max});
+
+        // return new AABB({min, max});
+    }
+
+    // helper function
+    #getBoundingAABB({min, max}) {
+        // let's start with this object's children, for now assume t
+
+        //
     }
 
     get defaultLocalTransform() {
@@ -118,11 +194,7 @@ export class SceneNode {
     }
 
     // this function determines where this node is in 3D space given the current time
-    getLocalTransform({startTime, currentTime} = {}) {
-        if (startTime === undefined || currentTime === undefined) {
-            return this.defaultLocalTransform;
-        }
-
+    getLocalTransform() {
         // pick between this.animation and this.#singleShotAnimation
         const animation = this.#singleShotAnimation ?? this.animation;
 
@@ -148,10 +220,12 @@ export class SceneNode {
             return this.defaultLocalTransform;
         }
 
+        const currentTime = this.getSceneRoot().currentTime;
+        const startTime = animation.startTime ?? this.getSceneRoot().startTime; // this object's animation may have its own start time
+
         const delayMs = unit === "ms" ? delay : delay * 1000;
 
-        //  if the animation object has its own startTime then use it instead of the global one
-        const timeElapsedMs = currentTime - (animation.startTime ?? startTime) - delayMs;
+        const timeElapsedMs = currentTime - startTime - delayMs;
 
         // we're in the delay period, return early
         if (timeElapsedMs < 0) {
@@ -274,14 +348,13 @@ export class SceneNode {
         return lerpTransform(kf1Transform, kf2Transform, tKeyframe, path);
     }
 
-    getWorldTransform(sceneInfo) {
+    getWorldTransform() {
         if (this.parent) {
-            return this.parent.getWorldTransform(sceneInfo).times(this.getLocalTransform(sceneInfo));
+            return this.parent.getWorldTransform().times(this.getLocalTransform());
         } else {
-            return this.getLocalTransform(sceneInfo);
+            return this.getLocalTransform();
         }
     }
-
 }
 
 

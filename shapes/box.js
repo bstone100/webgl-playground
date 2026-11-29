@@ -8,14 +8,11 @@ export class Box extends SceneObject {
             width = 0.5,
             height = 0.5,
             depth = 0.5,
-            drawMode = "triangles"
         } = props;
 
         this.width = width;
         this.height = height;
         this.depth = depth;
-
-        this.drawMode = drawMode;
 
         this.setUp();
     }
@@ -202,13 +199,19 @@ export class Box extends SceneObject {
     ];
 
     get indices() {
-        // return this.#indices;
-        return this.drawMode === "lines" ? this.#lineIndices : this.#indices;
+        if (this.material === "phong") {
+            return this.#indices;
+        } else if (this.material === "line") {
+            return this.#lineIndices;
+        }
     }
 
     get indicesCount() {
-        // return 36;
-        return this.drawMode === "lines" ? 48 : 36;
+        if (this.material === "phong") {
+            return 36;
+        } else if (this.material === "line") {
+            return 48;
+        }
     }
 
 }

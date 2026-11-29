@@ -11,6 +11,8 @@
   - [x] add a line shape
   - [ ] cone shading can be improved by using multiple stacks of quads on the main surface
 - [x] move shader code and other common code out of box.js
+- [x] need a separate shader for lines, no need to do phong shading for lines, just use their color
+- [ ] make other properties animatable like color
 - [ ] add support for textures
 - [ ] add support for more material properties like metalness
 - [ ] improve cubic bezier algorithm implementation
@@ -27,9 +29,11 @@
 - [ ] add controls to create and delete primitives
 - [ ] visualize lights and cameras in the scene
 - [ ] be able to switch between different camera views
-- [ ] show world and local coordinate axes and grid planes
+- [x] show world and local coordinate axes and grid planes
   - [x] axes
-  - [ ] grid
+  - [x] grid
+    - [x] 2d grid
+    - [ ] 3d grid
   - [ ] we need to be able to declare that things like axes are not part of the customized scene and shouldn't be serialized
   - [ ] also you shouldn't be able to select axes or grids or lines
 - [ ] add support for skyboxes

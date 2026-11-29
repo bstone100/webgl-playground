@@ -13,7 +13,7 @@ export class Line extends SceneObject {
         this.p1 = new Point3(p1);
         this.p2 = new Point3(p2);
 
-        this.drawMode = "lines";
+        this.material = "line";
 
         this.buildMesh();
 
@@ -21,15 +21,10 @@ export class Line extends SceneObject {
     }
 
     #vertices = [];
-    #normals = []; // not certain what it means to be a normal for a line, probably not necessary
     #indices = [];
 
     get vertices() {
         return this.#vertices;
-    }
-
-    get normals() {
-        return this.#normals;
     }
 
     get indices() {
@@ -43,9 +38,6 @@ export class Line extends SceneObject {
     buildMesh() {
         this.#vertices.push(this.p1.x, this.p1.y, this.p1.z);
         this.#vertices.push(this.p2.x, this.p2.y, this.p2.z);
-
-        this.#normals.push(0, 1, 0);
-        this.#normals.push(0, 1, 0);
 
         this.#indices.push(0, 1);
     }

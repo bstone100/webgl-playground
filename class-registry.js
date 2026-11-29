@@ -23,10 +23,13 @@ import {AABB} from "./math/aabb.js";
 import {Line} from "./shapes/line.js";
 import {Axis} from "./composites/axis.js";
 import {Axes} from "./composites/axes.js";
+import {Grid2} from "./shapes/grid2.js";
+import {Grid3} from "./composites/grid3.js";
 
 export const classNameToClass = {
     "Axes": Axes,
     "Axis": Axis,
+    "Grid3": Grid3,
     "AmbientLight": AmbientLight,
     "PointLight": PointLight,
     "SpotLight": SpotLight,
@@ -43,6 +46,7 @@ export const classNameToClass = {
     "Circle": Circle,
     "Cone": Cone,
     "Cylinder": Cylinder,
+    "Grid2": Grid2,
     "Line": Line,
     "Rectangle": Rectangle,
     "Sphere": Sphere,

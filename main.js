@@ -19,6 +19,8 @@ import {Axes} from "./composites/axes.js";
 import {Camera} from "./camera.js";
 import {PointLight} from "./lights/point-light.js";
 import {AmbientLight} from "./lights/ambient-light.js";
+import {Grid2} from "./shapes/grid2.js";
+import {Grid3} from "./composites/grid3.js";
 
 const canvas = document.querySelector("canvas");
 const gl = canvas.getContext("webgl2");
@@ -108,6 +110,16 @@ async function loadScene(fileName) {
 
             const axes = new Axes({}, gl);
             axes.setParent(sceneRoot);
+
+            // const grid = new Grid2({
+            //     color: new Color({r: 0, g: 0, b: 0, a: 0.5})
+            // }, gl);
+            // grid.setParent(sceneRoot);
+
+            const grid3 = new Grid3({
+                color: new Color({r: 0, g: 0, b: 0, a: 0.5})
+            }, gl);
+            grid3.setParent(sceneRoot);
 
             activeSceneInfo.startTime = performance.now();
         }
@@ -426,7 +438,7 @@ window.addEventListener("mouseup", event => {
                         width: aabb.width,
                         height: aabb.height,
                         depth: aabb.depth,
-                        drawMode: "lines",
+                        material: "line",
                         color: new Color({r: 0, g: 0, b: 0, a: 1})
                     }, gl);
                     currObj.addChild(selectionWireframe);

@@ -111,15 +111,18 @@ async function loadScene(fileName) {
             const axes = new Axes({}, gl);
             axes.setParent(sceneRoot);
 
-            // const grid = new Grid2({
-            //     color: new Color({r: 0, g: 0, b: 0, a: 0.5})
-            // }, gl);
-            // grid.setParent(sceneRoot);
-
-            const grid3 = new Grid3({
-                color: new Color({r: 0, g: 0, b: 0, a: 0.5})
+            const grid = new Grid2({
+                color: new Color({r: 0, g: 0, b: 0, a: 0.5}),
             }, gl);
-            grid3.setParent(sceneRoot);
+            grid.setParent(sceneRoot);
+
+            // const grid3 = new Grid3({
+            //     color: new Color({r: 0, g: 0, b: 0, a: 0.5}),
+            //     xSectors: 3,
+            //     ySectors: 3,
+            //     zSectors: 3
+            // }, gl);
+            // grid3.setParent(sceneRoot);
 
             activeSceneInfo.startTime = performance.now();
         }

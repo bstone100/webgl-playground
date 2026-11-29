@@ -33,7 +33,7 @@
   - [x] axes
   - [x] grid
     - [x] 2d grid
-    - [ ] 3d grid
+    - [x] 3d grid
   - [ ] we need to be able to declare that things like axes are not part of the customized scene and shouldn't be serialized
   - [ ] also you shouldn't be able to select axes or grids or lines
 - [ ] add support for skyboxes

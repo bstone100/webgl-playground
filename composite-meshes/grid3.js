@@ -1,5 +1,5 @@
 import {SceneNode} from "../scene-node.js";
-import {Grid2} from "../shapes/grid2.js";
+import {Grid2} from "../meshes/grid2.js";
 import {Mat4} from "../math/mat4.js";
 
 export class Grid3 extends SceneNode {

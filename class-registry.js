@@ -1,13 +1,13 @@
 import {SceneObject} from "./scene-object.js";
 import {SceneNode} from "./scene-node.js";
 import {Camera} from "./camera.js";
-import {Torus} from "./shapes/torus.js";
-import {Sphere} from "./shapes/sphere.js";
-import {Rectangle} from "./shapes/rectangle.js";
-import {Cylinder} from "./shapes/cylinder.js";
-import {Cone} from "./shapes/cone.js";
-import {Circle} from "./shapes/circle.js";
-import {Box} from "./shapes/box.js";
+import {Torus} from "./meshes/torus.js";
+import {Sphere} from "./meshes/sphere.js";
+import {Rectangle} from "./meshes/rectangle.js";
+import {Cylinder} from "./meshes/cylinder.js";
+import {Cone} from "./meshes/cone.js";
+import {Circle} from "./meshes/circle.js";
+import {Box} from "./meshes/box.js";
 import {Vec4} from "./math/vec4.js";
 import {Vec3} from "./math/vec3.js";
 import {Point3} from "./math/point3.js";
@@ -20,11 +20,11 @@ import {AmbientLight} from "./lights/ambient-light.js";
 import {Vec2} from "./math/vec2.js";
 import {Ray} from "./math/ray.js";
 import {AABB} from "./math/aabb.js";
-import {Line} from "./shapes/line.js";
-import {Axis} from "./composites/axis.js";
-import {Axes} from "./composites/axes.js";
-import {Grid2} from "./shapes/grid2.js";
-import {Grid3} from "./composites/grid3.js";
+import {Line} from "./meshes/line.js";
+import {Axis} from "./composite-meshes/axis.js";
+import {Axes} from "./composite-meshes/axes.js";
+import {Grid2} from "./meshes/grid2.js";
+import {Grid3} from "./composite-meshes/grid3.js";
 
 export const classNameToClass = {
     "Axes": Axes,

@@ -13,14 +13,14 @@ import {
     sphericalToCartesian
 } from "./math/utils.js";
 import {Ray} from "./math/ray.js";
-import {Box} from "./shapes/box.js";
+import {Box} from "./meshes/box.js";
 import {Color} from "./math/color.js";
-import {Axes} from "./composites/axes.js";
+import {Axes} from "./composite-meshes/axes.js";
 import {Camera} from "./camera.js";
 import {PointLight} from "./lights/point-light.js";
 import {AmbientLight} from "./lights/ambient-light.js";
-import {Grid2} from "./shapes/grid2.js";
-import {Grid3} from "./composites/grid3.js";
+import {Grid2} from "./meshes/grid2.js";
+import {Grid3} from "./composite-meshes/grid3.js";
 
 const canvas = document.querySelector("canvas");
 const gl = canvas.getContext("webgl2");

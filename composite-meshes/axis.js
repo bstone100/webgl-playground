@@ -1,5 +1,5 @@
-import {Cylinder} from "../shapes/cylinder.js";
-import {Cone} from "../shapes/cone.js";
+import {Cylinder} from "../meshes/cylinder.js";
+import {Cone} from "../meshes/cone.js";
 import {SceneNode} from "../scene-node.js";
 import {Color} from "../math/color.js";
 import {Vec3} from "../math/vec3.js";

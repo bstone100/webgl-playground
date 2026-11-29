@@ -1,7 +1,7 @@
 // let's make a scene with javascript this time
 
 import {SceneNode} from "../scene-node.js";
-import {Torus} from "../shapes/torus.js";
+import {Torus} from "../meshes/torus.js";
 import {random, sphericalToCartesian} from "../math/utils.js";
 import {Color} from "../math/color.js";
 import {Mat4} from "../math/mat4.js";

@@ -29,7 +29,8 @@
 - [ ] add controls to create and delete primitives
 - [ ] visualize lights and cameras in the scene
 - [ ] be able to switch between different camera views
-- [x] show world and local coordinate axes and grid planes
+- [x] show coordinate axes and grid planes
+  - [ ] local axes and grid for each object
   - [x] axes
   - [x] grid
     - [x] 2d grid
@@ -48,6 +49,18 @@
   - [ ] make objects respect gravity
   - [ ] could give objects their own gravity field and let other objects orbit them
   - [ ] make motion respect physics equations
+- [ ] be able to define a boundary volume in which the camera is allowed to travel
+- [ ] add 3D manipulators for moving, rotating, scaling objects
+  - [ ] for moving, the object usually gets coordinate axes positioned on its aabb
+    - [ ] then you can drag the axis to move the object along the axis
+    - [ ] the position of these axes could be in local space or world space, and we might want to have both options
+  - [ ] also for moving, there can be a 2D grid that the user can drag to move the object in a plane
+    - [ ] these planes also depend on if this based on the local or world aabb of the object
+  - [ ] for rotating, I've seen arc shaped manipulators, I like what PlayCanvas has with a gimbal, I like some aspects of the PlayCanvas manipulators
+    - [ ] you definitely need snapping for snapping to 90 degree angles and surfaces
+- [ ] I want to add warping physics for spheres like the physics in agario for a cell swallowing another cell
+  - [ ] I really want to see the exact agario physics emulated in 3D
+  - [ ] need to study agario physics in slowmo
 
 ## Bugs
 
@@ -55,10 +68,40 @@
 - [ ] need selected object info in the ui to update as objects are moving
 
 
+## Brainstorming
+
+- start defining the difference between being an editor of a scene and being a player in the scene
+- as an editor you would be able to move any object around, but as a player you would only be able to move objects around that the editor wants you to
+
+editor mode:
+- move camera around mainly using click and drag of mouse
+- physics are not activated, so objects can be placed in the sky and they will stay there
+
+player mode:
+- move around using AWSD and look around using mouse
+- physics are activated, so objects in the sky will start falling to the ground at t = 0
+  - that means the editor needs to be able to define what the ground is
+  - I think we need to give all objects physical properties
+
+question: is it more performant to drive an animation using shader code vs cpu code?
+I don't think so for when you're transforming a whole object because the interpolated transform of the object should only be calculated once for the object, not once for each vertex. But if you wanted to animate the mesh of an object, like animating an object becoming warped or dented, then you would need to interpolate the values of some vertices themselves. And in that case it may be significantly faster to do the warping in the vertex shader rather than modifying the vertices from the cpu. An example of warping could be when an object causes damage to another object, like a baseball being thrown at a wall and causing a dent in the wall.
 
 
+## Manifesting
 
+Stop worrying about coming up with game ideas.
+They will come naturally as the editor and engine develop.
+If you try to come up with game ideas now, you're imagination will be limited by the current state of the editor and engine.
+The closer the game engine comes to being able to simulate the world, the more games you will be able to make using it.
+For example, after I implement gravity, there will be so many more games I could make than before I implement gravity.
 
+Don't compare yourself to other programmers.
+
+You don't need to worry about web technology becoming obsolete. It won't because the web cannot be shut down, and the web protocols cannot be changed. There are over 1 billion web servers distributed around the world. They all use TCP/IP and HTTP to serve HTML, CSS, and JavaScript. You can't make changes to 1 billion web servers. This applies to other technologies that web servers rely on, including C and C++, which the web server operating systems are written in.
+
+## Notes
+
+Damn I didn't realize how much code was in the agario client, no wonder the website is so slow. I see one file with over 100k lines of javascript. This is the first time I've ever actually looked at the agario source code. I see they user shaders which is what I was wondering. It looks like a pretty complicated, maybe convoluted client code, for a game that is very simple. This is surprising to me, but it does explain why the performance is so bad. The performance got progressively worse over time. But anyways, they must use shaders for rendering the physics effects of cells overlapping with each other and swallowing each other.
 
 
 

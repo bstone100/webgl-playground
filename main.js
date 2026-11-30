@@ -1,6 +1,6 @@
 import {
     canvasPosToWorld,
-    drawSceneObject, hitTest,
+    drawSceneObject,
     objectToClassInstance,
     resizeCanvasToDisplaySize
 } from "./helpers.js";
@@ -350,7 +350,7 @@ window.addEventListener("mouseup", event => {
                     minT: Infinity,
                     closestObject: null
                 };
-                hitTest(activeScene, ray, hitResult);
+                activeScene.hitTest(ray, hitResult);
 
                 console.log(hitResult);
 

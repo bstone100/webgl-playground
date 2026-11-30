@@ -110,6 +110,7 @@ export class SceneRoot extends SceneNode {
         if (!this.#grid) {
             this.#grid = new Grid2({
                 color: new Color({r: 0, g: 0, b: 0, a: 0.5}),
+                isSelectable: false,
                 parent: this
             }, this.gl);
         }
@@ -124,6 +125,7 @@ export class SceneRoot extends SceneNode {
     showAxes() {
         if (!this.axes) {
             this.#axes = new Axes({
+                isSelectable: false,
                 parent: this
             }, this.gl);
         }

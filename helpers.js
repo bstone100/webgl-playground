@@ -100,38 +100,6 @@ export function canvasPosToWorld({x, y, canvas, camera, sceneInfo}) {
     return camera.getWorldTransform(sceneInfo).times(pos_cameraSpace);
 }
 
-export function hitTest(sceneNode, ray, hitResult) {
-    if (!sceneNode) return;
-
-    // we're only going test the top level objects because we're using their whole subtree's bounding volume
-    // there will be cases when we want this behavior and cases where we want to test every object's bounding volume
-    // that could be a parameter for this function
-    if (sceneNode instanceof SceneRoot) {
-        for (const child of sceneNode.children) {
-            hitTest(child, ray, hitResult);
-        }
-    } else {
-        const aabb = sceneNode.getSubtreeAABB();
-        if (!aabb) return;
-
-        const worldToObject = sceneNode.getWorldTransform().toInverse();
-        const rayLocal = new Ray({
-            origin: worldToObject.times(ray.origin),
-            direction: worldToObject.times(ray.direction)
-        });
-
-        const {
-            hit,
-            minT
-        } = aabb.hitTest(rayLocal);
-
-        if (hit && minT < hitResult.minT) {
-            hitResult.minT = minT;
-            hitResult.closestObject = sceneNode;
-        }
-    }
-}
-
 
 
 

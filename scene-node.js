@@ -3,6 +3,7 @@ import {clamp, cubicBezier, easingFunction, lerp, lerpTransform, maxPoint, minPo
 import {Color} from "./math/color.js";
 import {Point3} from "./math/point3.js";
 import {AABB} from "./math/aabb.js";
+import {Ray} from "./math/ray.js";
 
 // a SceneNode has a transform but no geometry
 export class SceneNode {
@@ -20,6 +21,7 @@ export class SceneNode {
             animation = null,
             isVisible = true,
             color = new Color({r: 1, g: 0, b: 0, a: 1}),
+            isSelectable = true,
             children = [],
             parent = null
         } = props;
@@ -38,6 +40,7 @@ export class SceneNode {
 
         this.isVisible = isVisible;
         this.color = color;
+        this.isSelectable = isSelectable;
 
         this.children = [];
         for (const child of children) {
@@ -78,6 +81,7 @@ export class SceneNode {
     // the following functions are helpers that will be overrided by the subclasses to help us prevent circular import dependendcies
     // these classes are special, this isn't necessary for all subclasses
     isSceneObject() {return false;}
+    isSceneRoot() {return false;}
 
     // walk the tree to the root
     // this value could be cached and just updated when it changes
@@ -122,6 +126,10 @@ export class SceneNode {
         this.setVisible(false);
     }
 
+    getAABB() {
+        return null;
+    }
+
     getSubtreeAABB() {
         // find min and max of this object's aabb and the bounding aabb of each child
 
@@ -131,7 +139,7 @@ export class SceneNode {
 
         if (this.isSceneObject()) {
             const aabb = this.getAABB();
-            min = minPoint(min, aabb.min)
+            min = minPoint(min, aabb.min);
             max = maxPoint(max, aabb.max);
             isNull = false;
         }
@@ -152,6 +160,37 @@ export class SceneNode {
 
         if (isNull) return null;
         return new AABB({min, max});
+    }
+
+    hitTest(ray, hitResult) {
+        // we're only going test the top level objects because we're using their whole subtree's bounding volume
+        // there will be cases when we want this behavior and cases where we want to test every object's bounding volume
+        // that could be a parameter for this function
+        if (this.isSceneRoot()) {
+            for (const child of this.children) {
+                child.hitTest(ray, hitResult);
+            }
+        } else {
+            if (!this.isSelectable) return;
+            const aabb = this.getSubtreeAABB();
+            if (!aabb) return;
+
+            const worldToObject = this.getWorldTransform().toInverse();
+            const rayLocal = new Ray({
+                origin: worldToObject.times(ray.origin),
+                direction: worldToObject.times(ray.direction)
+            });
+
+            const {
+                hit,
+                minT
+            } = aabb.hitTest(rayLocal);
+
+            if (hit && minT < hitResult.minT) {
+                hitResult.minT = minT;
+                hitResult.closestObject = this;
+            }
+        }
     }
 
     get defaultLocalTransform() {

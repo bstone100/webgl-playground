@@ -225,6 +225,9 @@ export class SceneObject extends SceneNode {
         } else if (this.material  === "line") {
             this.gl.drawElements(this.gl.LINES, this.indicesCount, this.gl.UNSIGNED_SHORT, 0);
         }
+
+        // draw children
+        super.draw();
     }
 
     // note: this should be cached and only recomputed if the vertices change

@@ -61,6 +61,12 @@
 - [ ] I want to add warping physics for spheres like the physics in agario for a cell swallowing another cell
   - [ ] I really want to see the exact agario physics emulated in 3D
   - [ ] need to study agario physics in slowmo
+- [ ] need to be able to make terrains like hills
+- [x] add a play button that starts the game
+  - [x] animations and physics won't start until this is pressed
+  - [x] this will be t = 0 for animations
+  - [x] you should be able to pause the game, that would freeze t
+  - [ ] you should be able to scrub through the timeline, meaning rewind and fast forward, that just adjusts t
 
 ## Bugs
 
@@ -85,6 +91,9 @@ player mode:
 
 question: is it more performant to drive an animation using shader code vs cpu code?
 I don't think so for when you're transforming a whole object because the interpolated transform of the object should only be calculated once for the object, not once for each vertex. But if you wanted to animate the mesh of an object, like animating an object becoming warped or dented, then you would need to interpolate the values of some vertices themselves. And in that case it may be significantly faster to do the warping in the vertex shader rather than modifying the vertices from the cpu. An example of warping could be when an object causes damage to another object, like a baseball being thrown at a wall and causing a dent in the wall.
+
+question: if there is a keyframe animation system as well as a physics engine, can an object both have a keyframe animation and also be responsive to physics?
+I think the answer is that some objects are immobile and are just responsive to external forces, and some objects can move themselves and pruduce internal forces. In real life of course it's all physics, there are no keyframe animations, but I think in a game, it would make sense for mobile objects to have an internal kinematics tree that animates using keyframe animations, and then the object as a whole can be responsive to physics. For example, a baseball is immobile, its motion comes from being thrown or hit, so external forces being applied to it. Whereas a batter's swing is a keyframe animation, but once the ball collides with the bat, it applies an external force to the batter's whole kinematic tree. A kinematic tree can be moved most easily when forces are applied to its leaf nodes. It takes more force to move an object by pushing its center of mass than it does to push on a leaf or branch, or hand or arm. So, I think the answer comes down to whether an object is able to convert its own energy into motion or not. A train, car, person, or animal use energy to make motion, and this motion can be done in a controlled path, via a train track, steering wheel, or brain, so this type of motion can be simulated using keyframes. Projectiles like balls and bullets are at rest until they are acted on by some force, so their motion should be simulated using physics equations. When a train is derailed, the train was following a controlled path until an external force acted on it, so it's motion is a function of both a keyframe animation and external forces. 
 
 
 ## Manifesting

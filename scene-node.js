@@ -7,8 +7,8 @@ import {Ray} from "./math/ray.js";
 
 // a SceneNode has a transform but no geometry
 export class SceneNode {
-    #animationFinished = false;
     #singleShotAnimation = null;
+    #parent = null;
 
     constructor(props = {}) {
         const {
@@ -46,7 +46,8 @@ export class SceneNode {
         for (const child of children) {
             this.addChild(child);
         }
-        this.parent = parent;
+
+        this.#parent = parent;
         if (parent) {
             parent.addChild(this);
         }
@@ -70,8 +71,8 @@ export class SceneNode {
     }
 
     setParent(parent) {
-        if (this.parent) {
-            this.parent.removeChild(this);
+        if (this.#parent) {
+            this.#parent.removeChild(this);
         }
         if (parent) {
             parent.addChild(this);
@@ -193,6 +194,12 @@ export class SceneNode {
         }
     }
 
+    draw() {
+        for (const child of this.children) {
+            child.draw();
+        }
+    }
+
     get defaultLocalTransform() {
         return this.translationMatrix.times(this.rotationMatrix).times(this.scaleMatrix);
     }
@@ -204,10 +211,7 @@ export class SceneNode {
 
         // if we were in the middle of a single shot animation we need to end it right now and apply the retain policy
         if (this.#singleShotAnimation && this.#singleShotAnimation.retain) {
-            const localTransform = this.getLocalTransform({
-                startTime: this.#singleShotAnimation.startTime,
-                currentTime: performance.now()
-            });
+            const localTransform = this.getLocalTransform();
 
             this.translationMatrix = localTransform.getTranslationMatrix();
             this.rotationMatrix = localTransform.getRotationMatrix();
@@ -251,20 +255,33 @@ export class SceneNode {
             return this.defaultLocalTransform;
         }
 
-        const currentTime = this.getSceneRoot().currentTime;
-        const startTime = animation.startTime ?? this.getSceneRoot().startTime; // this object's animation may have its own start time
-
         const delayMs = unit === "ms" ? delay : delay * 1000;
 
-        const timeElapsedMs = currentTime - startTime - delayMs;
+        let timeElapsedMs;
+        if (this.getSceneRoot().getActiveCamera() === this) {
+            // special case, let it animate freely
+            if (animation === this.#singleShotAnimation) {
+                timeElapsedMs = this.getSceneRoot().getCurrentTime() - animation.startTime;
+            } else {
+                timeElapsedMs = this.getSceneRoot().getCurrentTime() - this.getSceneRoot().getActivationTime();
+            }
+        } else {
+            // now for all other objects, we need to respect the scene's state
+            if (!this.getSceneRoot().isStarted()) {
+                return this.defaultLocalTransform;
+            }
+            // getTimeElapsed() is the special "t" value that can be paused and scrubbed
+            if (animation === this.#singleShotAnimation) {
+                timeElapsedMs = this.getSceneRoot().getTimeElapsed() - (animation.startTime - this.getSceneRoot().getStartTime());
+            } else {
+                timeElapsedMs = this.getSceneRoot().getTimeElapsed();
+            }
+        }
+
+        timeElapsedMs -= delayMs;
 
         // we're in the delay period, return early
         if (timeElapsedMs < 0) {
-            return this.defaultLocalTransform;
-        }
-
-        // animation already finished
-        if (animation === this.animation && this.#animationFinished) {
             return this.defaultLocalTransform;
         }
 
@@ -293,8 +310,6 @@ export class SceneNode {
 
             if (animation === this.#singleShotAnimation) {
                 this.#singleShotAnimation = null;
-            } else if (animation === this.animation) {
-                this.#animationFinished = true;
             }
 
             return this.defaultLocalTransform;
@@ -380,8 +395,8 @@ export class SceneNode {
     }
 
     getWorldTransform() {
-        if (this.parent) {
-            return this.parent.getWorldTransform().times(this.getLocalTransform());
+        if (this.#parent) {
+            return this.#parent.getWorldTransform().times(this.getLocalTransform());
         } else {
             return this.getLocalTransform();
         }

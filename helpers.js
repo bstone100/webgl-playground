@@ -68,23 +68,7 @@ export function objectToClassInstance(object, gl) {
     }
 }
 
-// we draw SceneObjects not SceneNodes
-// but SceneNodes can have child SceneObjects
-export function drawSceneObject(sceneObject) {
-    if (!sceneObject) return;
-
-    if (sceneObject instanceof SceneObject) {
-        sceneObject.draw();
-    }
-
-    if (sceneObject instanceof SceneNode) {
-        for (const childNode of sceneObject.children) {
-            drawSceneObject(childNode);
-        }
-    }
-}
-
-export function canvasPosToWorld({x, y, canvas, camera, sceneInfo}) {
+export function canvasPosToWorld({x, y, canvas, camera}) {
     const aspectRatio = canvas.width / canvas.height;
     const viewport = camera.getViewport(aspectRatio);
 
@@ -97,7 +81,7 @@ export function canvasPosToWorld({x, y, canvas, camera, sceneInfo}) {
     });
 
     // now convert to world space
-    return camera.getWorldTransform(sceneInfo).times(pos_cameraSpace);
+    return camera.getWorldTransform().times(pos_cameraSpace);
 }
 
 

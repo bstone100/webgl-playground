@@ -13,8 +13,14 @@ export class SceneRoot extends SceneNode {
     #activeCamera = null;
     #grid = null;
     #axes = null;
+    // we're going to track t directly here
     #startTime = null;
+    #timeElapsed = 0;
+    #previousTime = null;
     #currentTime = null;
+    #isPaused = false;
+    #isStarted = false;
+    #activationTime = null;
 
     constructor(props, gl) {
         super(props);
@@ -41,20 +47,87 @@ export class SceneRoot extends SceneNode {
         return true;
     }
 
-    get startTime() {
-        return this.#startTime;
+    isStarted() {
+        return this.#isStarted;
     }
 
-    set startTime(startTime) {
-        this.#startTime = startTime;
-    }
-
-    get currentTime() {
+    getCurrentTime() {
         return this.#currentTime;
     }
 
-    set currentTime(currentTime) {
-        this.#currentTime = currentTime;
+    getTimeElapsed() {
+        return this.#timeElapsed;
+    }
+
+    getStartTime() {
+        return this.#startTime;
+    }
+
+    getActivationTime() {
+        return this.#activationTime;
+    }
+
+    // this is called when this scene is set to be the active scene
+    activate() {
+        this.#activationTime = performance.now();
+    }
+
+    // this function means that the user was previously in edit mode, and now they are starting the game/simulation at t = 0
+    // but it doesn't mean that this is the first render, the scene was already being rendered
+    start() {
+        if (!this.#isStarted) {
+            this.#startTime = performance.now();
+            this.#timeElapsed = 0;
+            this.#isStarted = true;
+            this.#isPaused = false;
+            this.#previousTime = null;
+        }
+    }
+
+    // this means that we are in play mode, and the user wants to freeze the scene in place
+    //
+    pause() {
+        if (this.#isStarted) {
+            this.#isPaused = true;
+        }
+    }
+
+    resume() {
+        if (this.#isStarted) {
+            this.#isPaused = false;
+        }
+    }
+
+    reset() {
+        this.#startTime = null;
+        this.#previousTime = null;
+        this.#isPaused = false;
+        this.#timeElapsed = 0;
+        this.#isStarted = false;
+
+        // need to reset animation finished flag in whole subtree
+        // or maybe we get rid of that flag since it doesn't make sense anymore if we can rewind
+    }
+
+    // this gets called every frame
+    // we need to track the time of the previous frame and get the delta from the previous frame to now
+    //
+    draw() {
+        // decide what t is here
+
+        this.#currentTime = performance.now();
+
+        if (this.#isStarted && !this.#isPaused) {
+            if (this.#previousTime !== null) {
+                const deltaTime = this.#currentTime - this.#previousTime;
+                this.#timeElapsed += deltaTime;
+            }
+        }
+
+        this.#previousTime = this.#currentTime;
+
+
+        super.draw();
     }
 
     getActiveCamera() {

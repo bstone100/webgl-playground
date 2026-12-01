@@ -1,6 +1,5 @@
 import {
     canvasPosToWorld,
-    drawSceneObject,
     objectToClassInstance,
     resizeCanvasToDisplaySize
 } from "./helpers.js";
@@ -38,7 +37,7 @@ async function handleSceneSelectionChange() {
 
     localStorage.setItem("selectedScene", fileName);
 
-   await loadScene(fileName);
+    await loadScene(fileName);
 }
 
 async function loadScene(fileName) {
@@ -51,8 +50,8 @@ async function loadScene(fileName) {
         sceneRoot = module.buildScene(gl);
     }
     if (sceneRoot) {
-        sceneRoot.startTime = performance.now();
         activeScene = sceneRoot;
+        activeScene.activate();
     }
 }
 
@@ -107,7 +106,38 @@ homeButton.addEventListener("click", () => {
     });
 });
 
-// note: we could animate the position change to make this smoother for a scroll wheel
+const startButton = document.querySelector("#start-button");
+startButton.addEventListener("click", () => {
+    // this will be the actual t = 0
+
+    activeScene.start();
+});
+
+const pauseButton = document.querySelector("#pause-button");
+pauseButton.addEventListener("click", () => {
+    // in the pause state, the mode will still be "play", but t will be frozen
+    // meaning we need to set some flag saying we're paused and at what current time the pause button was pressed
+
+    activeScene.pause();
+});
+
+const resumeButton = document.querySelector("#resume-button");
+resumeButton.addEventListener("click", () => {
+
+    activeScene.resume();
+
+    // wait no we can't just unpause because the new frames are going to be getting a t value further into the future than what it should be
+    // after resuming, the t value should start increasing from the paused time
+    // this means we need to decouple the t value from the system time
+    // we should store the t value in the scene root, and every "resumed" frame we add to t the delta from the previous frame
+    // every paused frame we don't add anything to t
+    // scrubbing forward or backward on a timeline is directly setting t
+});
+
+const resetButton = document.querySelector("#reset-button");
+resetButton.addEventListener("click", () => {
+    activeScene.reset();
+});
 
 // zoom the camera towards or away from the part of the scene under the cursor
 canvas.addEventListener("wheel", event => {
@@ -369,6 +399,7 @@ window.addEventListener("mouseup", event => {
                         translationMatrix: Mat4.translate(aabb.center),
                         material: "line",
                         color: new Color({r: 0, g: 0, b: 0, a: 1}),
+                        isSelectable: false,
                         parent: currObj
                     }, gl);
                 }
@@ -413,11 +444,9 @@ function draw() {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     // gl.enable(gl.CULL_FACE);
 
-    activeScene.currentTime = performance.now();
-
     // recursively draw the scene
     if (activeScene) {
-        drawSceneObject(activeScene);
+        activeScene.draw();
     }
 
     requestAnimationFrame(draw);

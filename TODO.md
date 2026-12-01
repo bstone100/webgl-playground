@@ -66,7 +66,11 @@
   - [x] animations and physics won't start until this is pressed
   - [x] this will be t = 0 for animations
   - [x] you should be able to pause the game, that would freeze t
-  - [ ] you should be able to scrub through the timeline, meaning rewind and fast forward, that just adjusts t
+  - [x] you should be able to scrub through the timeline, meaning rewind and fast forward, that just adjusts t
+- [ ] make timeline more powerful
+  - [ ] clean up the ui and make the buttons disabled state in sync with each other
+  - [ ] the timeline should probably have a row for each item that has keyframes
+  - [ ] when you scrub to a time in the timeline, and then you change an object's transform using a manipulator, that should add or update the keyframe at that time for that object, probably
 
 ## Bugs
 
@@ -88,6 +92,8 @@ player mode:
 - physics are activated, so objects in the sky will start falling to the ground at t = 0
   - that means the editor needs to be able to define what the ground is
   - I think we need to give all objects physical properties
+
+note: the timeline is a tool for editor mode, it lets you move around time and look at things and will presumably be how you design animations for things, unless you do that programmatically. 
 
 question: is it more performant to drive an animation using shader code vs cpu code?
 I don't think so for when you're transforming a whole object because the interpolated transform of the object should only be calculated once for the object, not once for each vertex. But if you wanted to animate the mesh of an object, like animating an object becoming warped or dented, then you would need to interpolate the values of some vertices themselves. And in that case it may be significantly faster to do the warping in the vertex shader rather than modifying the vertices from the cpu. An example of warping could be when an object causes damage to another object, like a baseball being thrown at a wall and causing a dent in the wall.

@@ -1,5 +1,9 @@
 [
   {
+    "name": "Gravity Spheres",
+    "file": "gravity-spheres.js"
+  },
+  {
     "name": "Random Torus",
     "file": "random-tori.js"
   },

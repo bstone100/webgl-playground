@@ -8,6 +8,7 @@ import {Vec3} from "./math/vec3.js";
 import {PointLight} from "./lights/point-light.js";
 import {SpotLight} from "./lights/spot-light.js";
 import {AmbientLight} from "./lights/ambient-light.js";
+import {clamp} from "./math/utils.js";
 
 export class SceneRoot extends SceneNode {
     #activeCamera = null;
@@ -21,6 +22,7 @@ export class SceneRoot extends SceneNode {
     #isPaused = false;
     #isStarted = false;
     #activationTime = null;
+    #timeElapsedAtPause = null;
 
     constructor(props, gl) {
         super(props);
@@ -85,15 +87,19 @@ export class SceneRoot extends SceneNode {
     }
 
     // this means that we are in play mode, and the user wants to freeze the scene in place
-    //
     pause() {
-        if (this.#isStarted) {
+        if (this.#isStarted && !this.#isPaused) {
             this.#isPaused = true;
+            if (this.#timeElapsedAtPause === null) {
+                this.#timeElapsedAtPause = this.#timeElapsed;
+            } else {
+                this.#timeElapsedAtPause = Math.max(this.#timeElapsed, this.#timeElapsedAtPause);
+            }
         }
     }
 
     resume() {
-        if (this.#isStarted) {
+        if (this.#isStarted && this.#isPaused) {
             this.#isPaused = false;
         }
     }
@@ -104,14 +110,45 @@ export class SceneRoot extends SceneNode {
         this.#isPaused = false;
         this.#timeElapsed = 0;
         this.#isStarted = false;
+        this.#timeElapsedAtPause = null;
+    }
 
-        // need to reset animation finished flag in whole subtree
-        // or maybe we get rid of that flag since it doesn't make sense anymore if we can rewind
+    setTimeline(val) {
+        // val in [0, 100]
+        // I think you should have to pause the sim before you can scrub through time
+        // and then if you have scrubbed backward and then resume time, then the slider needs to be notified and have its value update
+        // the slider head should basically move forward until it reaches the end, then it will stay at the end
+        // so we will need to convert time elapsed back into a val like:
+        // val = timeElapsed / timeElapsedAtPause * 100
+        // so we shouldn't clear timeElapsedAtPause after resuming
+
+        // now how should we notify the slider
+
+
+        // map the value from [0, 100] to [0, this.#timeElapsedAtPause]
+        if (this.#isStarted && this.#isPaused) {
+            // now do we actually change timeElapsed?
+            // I think we do have to, but then that would mean we can't map using timeElapsed
+            // we should instead record the paused time and map using that
+
+            // wait no I think we need to record the elapsed time at the pause rather than the global time
+
+            // maybe we shouldn't modify #timeElapsedAtPause until #timeElapsed surpasses it
+            // meaning don't change #timeElapsedAtPause to a smaller value
+
+            this.#timeElapsed = val / 100 * this.#timeElapsedAtPause;
+        }
+    }
+
+    getTimelineVal() {
+        if (this.#timeElapsedAtPause !== null) {
+            return clamp(0, this.#timeElapsed / this.#timeElapsedAtPause * 100, 100);
+        }
+        return null;
     }
 
     // this gets called every frame
     // we need to track the time of the previous frame and get the delta from the previous frame to now
-    //
     draw() {
         // decide what t is here
 

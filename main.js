@@ -129,7 +129,6 @@ resetButton.addEventListener("click", () => {
 const timelineSlider = document.querySelector("#timeline");
 timelineSlider.addEventListener("input", () => {
     // the value is a number in [0, 100]
-    // we should interpret it as meaning 0 is t = 0 and 100 is t = time elapsed
     activeScene.setTimeline(Number.parseInt(timelineSlider.value, 10));
 });
 
@@ -443,9 +442,7 @@ function draw() {
         activeScene.draw();
     }
 
-    // update the timeline slider if needed
-    const timelineVal = activeScene.getTimelineVal();
-    timelineSlider.value = timelineVal !== null ? timelineVal : 100;
+    timelineSlider.value = activeScene.getTimelineVal();
 
     requestAnimationFrame(draw);
 }

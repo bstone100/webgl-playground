@@ -3,9 +3,13 @@ import {Sphere} from "../meshes/sphere.js";
 import {random} from "../math/utils.js";
 import {Mat4} from "../math/mat4.js";
 import {Color} from "../math/color.js";
+import {Box} from "../meshes/box.js";
 
 export function buildScene(gl) {
-    const sceneRoot = new SceneRoot({}, gl);
+    const sceneRoot = new SceneRoot({
+        gridVisible: false,
+        groundVisible: true
+    }, gl);
 
     for (let i = 0; i < 10; i++) {
         // make a sphere at a random positive height, with a random radius

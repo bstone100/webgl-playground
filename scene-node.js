@@ -50,7 +50,7 @@ export class SceneNode {
             this.addChild(child);
         }
 
-        this.#parent = parent;
+        this.parent = parent;
         if (parent) {
             parent.addChild(this);
         }
@@ -74,8 +74,8 @@ export class SceneNode {
     }
 
     setParent(parent) {
-        if (this.#parent) {
-            this.#parent.removeChild(this);
+        if (this.parent) {
+            this.parent.removeChild(this);
         }
         if (parent) {
             parent.addChild(this);
@@ -130,7 +130,15 @@ export class SceneNode {
         this.setVisible(false);
     }
 
-    getAABB() {
+    getLocalAABB() {
+        return null;
+    }
+
+    getWorldAABB() {
+        return null;
+    }
+
+    intersectGround() {
         return null;
     }
 
@@ -142,7 +150,7 @@ export class SceneNode {
         let isNull = true;
 
         if (this.isSceneObject()) {
-            const aabb = this.getAABB();
+            const aabb = this.getLocalAABB();
             min = minPoint(min, aabb.min);
             max = maxPoint(max, aabb.max);
             isNull = false;
@@ -246,7 +254,11 @@ export class SceneNode {
 
     // this function determines where this node is in 3D space given the current time
     // this is just an interpolation function, don't make any changes to the object's transform or keyframes here
-    getLocalTransform() {
+    getLocalTransform(settings = {}) {
+        const {
+            checkCollision = false
+        } = settings;
+
         // pick between this.animation and this.#singleShotAnimation
 
         // now that we're introducing physics, this function is going to get more complicated and it could be split into multiple functions
@@ -290,8 +302,54 @@ export class SceneNode {
             // our t is in ms, so we should put g into m/ms^2 or put t into s
             // also g is in meters, which doesn't mean anything yet in our world, but I'll just leave it like that
 
+            // okay that was really easy, now we need to add some ground so that our spheres don't fall forever
+            // okay, I've added ground
+            // now we need to stop our object from going below the ground
+            // this is going to be some basic collision detection
+            // let's start by comparing the aabb of this object with the aabb of the ground
+            // we need to use world AABBs
+            // that means take the local aabb, transform the 8 vertices of the box to world space, then find the min and max of the world space vertices, then you have a world aabb
+            
+            // then find the centers of those aabbs, take the vector between them
+
+            if (checkCollision) {
+                const ground = this.getSceneRoot().getGround();
+                // if there is no ground, objects will fall forever
+                if (ground) {
+                    // check intersection
+                    const {
+                        intersects,
+                        yPos
+                    } = this.intersectGround(ground);
+
+                    // now what do we do
+                    // we don't allow this object to advance down to due gravity
+                    // so this object's position will be right above the intersection point
+                    // we can just directly set the y value of this object's translation
+
+                    // okay I'm seeing some issues
+                    // the objects (some of them) are pausing briefly where they should, and then continuing downward
+                    // we shouldn't be using a generalized intersection check for Y
+                    // for x and z we want generalized intersection, but for Y, it intersects if the bottom of this object is any lower than it should be
+                    // let's make the intersect function more specific
+
+                    if (intersects) {
+                        const position = this.translationMatrix.getTranslation();
+                        position.y = yPos;
+                        const T = Mat4.translate(position);
+
+                        // oh crap I forgot to account for scale in the intersection code
+                        // wait nevermind I do account for scale since I'm using world AABBs
+
+                        return T.times(this.rotationMatrix).times(this.scaleMatrix);
+                    }
+                }
+            }
+
+
+
             const p0 = this.translationMatrix.getTranslation();
-            const a = new Vec3({x: 0, y: -10, z: 0});
+            const a = new Vec3({x: 0, y: -2, z: 0});
             const t = this.getSceneRoot().getTimeElapsed() / 1000;
 
             const position = p0.plus(a.times(0.5 * t * t))
@@ -458,11 +516,11 @@ export class SceneNode {
         return lerpTransform(kf1Transform, kf2Transform, tKeyframe, path);
     }
 
-    getWorldTransform() {
-        if (this.#parent) {
-            return this.#parent.getWorldTransform().times(this.getLocalTransform());
+    getWorldTransform(settings) {
+        if (this.parent) {
+            return this.parent.getWorldTransform(settings).times(this.getLocalTransform(settings));
         } else {
-            return this.getLocalTransform();
+            return this.getLocalTransform(settings);
         }
     }
 }

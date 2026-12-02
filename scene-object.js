@@ -210,10 +210,11 @@ export class SceneObject extends SceneNode {
         this.gl.uniform4fv(colorUniformLocation, this.color.toArray());
 
         // let's pass this object's transform matrix
+        // this is the one place where we will pass the collision test flag
         this.gl.uniformMatrix4fv(
             this.gl.getUniformLocation(this.#shaderProgram, "u_objectWorldTransform"),
             false,
-            this.getWorldTransform().toArray()
+            this.getWorldTransform({checkCollision: true}).toArray()
         );
 
         // now finally draw
@@ -231,25 +232,87 @@ export class SceneObject extends SceneNode {
     }
 
     // note: this should be cached and only recomputed if the vertices change
-    getAABB() {
-        // go through vertices and find min and max
+    // also can be overloaded and simplified for primitives
+    getLocalAABB() {
+        return AABB.from(this.vertices);
+    }
 
-        let min = Point3.infinity;
-        let max = Point3.negativeInfinity;
+    getWorldAABB() {
+        // WARNING: we cannot call getWorldAABB from within getLocalTransform
+        // the problem is that we need to use world aabbs to perform collision detection
+        // to be specific, this is the circlular issue:
+        // if we are going to make getLocalTransform use an elapsed time t value instead of a delta, then
+        // blah blah blah
+        // I think we will have to have it be a flag passed to getLocalTransform specifying if we want to perform a collision check or not
+        // if we are doing a collision check at some time t, we will need to know where the object would be at time t had we not done a collision check
+        // so I think the default of getWorldTransform and getLocalTransform is to not check for collision
+        // and so we will need to specifically call it with the flag once per frame, in SceneObject.draw
+        // this raises the question, if for the collision of object A with object B, we use the position of A had there been no collision check, we would also need to use in the check the position of B had there been no collision check, but I think adding a collision flag solves this issue
+        // because during a collision check, when we query the world aabb of both objects, it will be the aabb had the objects both been allowed to advance forward
 
-        // vertices are packed as a flat array
-        const vertices = this.vertices;
-        for (let i = 0; i < vertices.length; i += 3) {
-            const vertex = new Point3({
-                x: vertices[i],
-                y: vertices[i + 1],
-                z: vertices[i + 2]
-            })
-            min = minPoint(min, vertex);
-            max = maxPoint(max, vertex);
+        let aabb = this.getLocalAABB();
+        let localToWorld = this.getWorldTransform();
+
+        // need to get all 8 vertices of local aabb into world space, then pass the 8 transformed vertices to AABB.from
+
+        const worldVertices = [];
+        for (const vertex of aabb.getVertices()) {
+            worldVertices.push(localToWorld.times(vertex));
         }
 
-        return new AABB({min, max});
+        return AABB.from(worldVertices);
+    }
+
+    // compare the world AABBs of the two objects
+    // this is of course not a great intersection test, but it is a starting point
+    // we could return useful information from this function so that it doesn't need to be recalculated
+    // namely at what world y position does the intersection occur, and where does that place the
+    // I'm changing this function to make it specific to ground, which means we're less stringent for Y intersection
+    intersectGround(ground) {
+        const thisAABB = this.getWorldAABB();
+        const groundAABB = ground.getWorldAABB();
+
+        // do we need to only apply the translation part to the center?
+        // yes I think so because the aabb center is not equal to the object center, so applying rotation and scale will incorrectly move the aabb center
+        // okay no this was wrong, the world aabb centers are already in the correct position
+        // const thisAABBCenterWorld = thisAABB.center.plus(this.getWorldTransform().getTranslation());
+        // const otherAABBCenterWorld = otherAABB.center.plus(otherObject.getWorldTransform().getTranslation());
+
+        // find the vector between the two centers
+        const distance = thisAABB.center.minus(groundAABB.center);
+
+        // now check for overlap on each axis
+        // there needs to be overlap on all 3 axes for this to be true
+
+        const xIntersects = Math.abs(distance.x) < thisAABB.width / 2 + groundAABB.width / 2;
+        // const yIntersects = Math.abs(distance.y) < thisAABB.height / 2 + groundAABB.height / 2;
+        const yIntersects = thisAABB.bottom <= groundAABB.top;
+        const zIntersects = Math.abs(distance.z) < thisAABB.depth / 2 + groundAABB.depth / 2;
+
+        // return xIntersects && yIntersects && zIntersects;
+
+        // while we're here I want to also calculate where we should place this object, assuming this object is falling on top of the other object
+
+        // that would be otherAABB.top + thisAABB.height / 2
+        // I'm doing this so that these world AABBs don't need to be recalculated
+
+        let ret = {
+            intersects: xIntersects && yIntersects && zIntersects,
+            yPos: groundAABB.top + thisAABB.height / 2
+        }
+
+        if (ret.intersects) {
+            console.log(ret)
+        }
+
+        if (yIntersects && (!xIntersects || !zIntersects)) {
+            console.log(ret);
+        }
+
+        return {
+            intersects: xIntersects && yIntersects && zIntersects,
+            yPos: groundAABB.top + thisAABB.height / 2
+        }
     }
 }
 

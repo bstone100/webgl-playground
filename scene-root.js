@@ -9,11 +9,13 @@ import {PointLight} from "./lights/point-light.js";
 import {SpotLight} from "./lights/spot-light.js";
 import {AmbientLight} from "./lights/ambient-light.js";
 import {clamp} from "./math/utils.js";
+import {Box} from "./meshes/box.js";
 
 export class SceneRoot extends SceneNode {
     #activeCamera = null;
     #grid = null;
     #axes = null;
+    #ground = null;
     // we're going to track t directly here
     #startTime = null;
     #timeElapsed = 0;
@@ -30,10 +32,12 @@ export class SceneRoot extends SceneNode {
         const {
             gridVisible = true,
             axesVisible = true,
+            groundVisible = false,
         } = props;
 
         this.gridVisible = gridVisible;
         this.axesVisible = axesVisible;
+        this.groundVisible = groundVisible;
 
         this.gl = gl;
 
@@ -42,6 +46,9 @@ export class SceneRoot extends SceneNode {
         }
         if (this.axesVisible) {
             this.showAxes();
+        }
+        if (this.groundVisible) {
+            this.showGround();
         }
     }
 
@@ -206,7 +213,7 @@ export class SceneRoot extends SceneNode {
     }
 
     showAxes() {
-        if (!this.axes) {
+        if (!this.#axes) {
             this.#axes = new Axes({
                 isSelectable: false,
                 parent: this
@@ -218,6 +225,33 @@ export class SceneRoot extends SceneNode {
     hideAxes() {
         if (!this.#axes) return;
         this.#axes.hide();
+    }
+
+    // this is a default, optional ground
+    // we will need the option to provide our own ground for a scene
+    showGround() {
+        if (!this.#ground) {
+            const height = 0.1;
+            const yPos = -height / 2;
+            this.#ground = new Box({
+                width: 10,
+                depth: 10,
+                height,
+                translationMatrix: Mat4.translate({y: yPos}),
+                isSelectable: false,
+                color: Color.white,
+                parent: this
+            }, this.gl);
+        }
+        this.#ground.show();
+    }
+
+    hideGround() {
+        this.#ground.hide();
+    }
+
+    getGround() {
+        return this.#ground;
     }
 }
 

@@ -47,6 +47,10 @@ export function createProgram(gl, vertexShader, fragmentShader) {
     gl.deleteProgram(program);
 }
 
+// note: we need to make a function here that converts a scene graph class instances tree to a json tree
+// note: we need to make sure that there aren't public properties which form circular references
+// we can have circular references, but use a private variable so it doesn't get serialized
+
 // convert JSON scene graph to class instance scene graph
 export function objectToClassInstance(object, gl) {
     // this handles the children array of SceneNodes, it turns each entry into a SceneNode

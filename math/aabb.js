@@ -1,10 +1,11 @@
 import {Point3} from "./point3.js";
+import {maxPoint, minPoint} from "./utils.js";
 
 export class AABB {
-    constructor(props) {
+    constructor(props = {}) {
         const {
-            min,
-            max
+            min = Point3.infinity,
+            max = Point3.negativeInfinity
         } = props;
 
         this.min = new Point3(min);
@@ -47,6 +48,7 @@ export class AABB {
         return this.front - this.back;
     }
 
+    // this a value in local object space, and it's not necessarily at the object's local origin
     get center() {
         return new Point3({
             x: this.left + this.width / 2,
@@ -111,6 +113,31 @@ export class AABB {
             hit,
             minT
         };
+    }
+
+    static from(vertices) {
+        // allow both an array of values (gpu buffer format) or an array of Point3
+
+        const aabb = new AABB;
+
+        if (vertices[0] instanceof Point3) {
+            for (const vertex of vertices) {
+                aabb.min = minPoint(aabb.min, vertex);
+                aabb.max = maxPoint(aabb.max, vertex);
+            }
+        } else if (typeof vertices[0] === "number") {
+            for (let i = 0; i < vertices.length; i += 3) {
+                const vertex = new Point3({
+                    x: vertices[i],
+                    y: vertices[i + 1],
+                    z: vertices[i + 2]
+                });
+                aabb.min = minPoint(aabb.min, vertex);
+                aabb.max = maxPoint(aabb.max, vertex);
+            }
+        }
+
+        return aabb;
     }
 }
 

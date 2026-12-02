@@ -4,6 +4,7 @@ import {Color} from "./math/color.js";
 import {Point3} from "./math/point3.js";
 import {AABB} from "./math/aabb.js";
 import {Ray} from "./math/ray.js";
+import {Vec3} from "./math/vec3.js";
 
 // a SceneNode has a transform but no geometry
 export class SceneNode {
@@ -22,6 +23,7 @@ export class SceneNode {
             isVisible = true,
             color = new Color({r: 1, g: 0, b: 0, a: 1}),
             isSelectable = true,
+            isResponsiveToPhysics = false,
             children = [],
             parent = null
         } = props;
@@ -41,6 +43,7 @@ export class SceneNode {
         this.isVisible = isVisible;
         this.color = color;
         this.isSelectable = isSelectable;
+        this.isResponsiveToPhysics = isResponsiveToPhysics;
 
         this.children = [];
         for (const child of children) {
@@ -194,11 +197,24 @@ export class SceneNode {
         }
     }
 
+    // this is called every frame
     draw() {
         for (const child of this.children) {
+            // SceneRoot.draw increments time, this happens once per scene per frame
+            // SceneObject.draw passes uniforms to shader and tells webgl to render, this happens once per object per frame
             child.draw();
         }
     }
+
+    // let's figure out how to apply gravity
+    // do we want to actually change the default transform of this object, or should the default transform be considered the t = 0 transform,
+    // and we calculate the current position as a function of the start position and time
+    // I think the second option is better because we can scrub through time
+
+    // so if position is a function of time and start position, and then we add gravity, that calculation can go in getLocalTransform
+    // that's the same idea as making position a function of keyframes and time
+    // the
+
 
     get defaultLocalTransform() {
         return this.translationMatrix.times(this.rotationMatrix).times(this.scaleMatrix);
@@ -229,12 +245,60 @@ export class SceneNode {
     }
 
     // this function determines where this node is in 3D space given the current time
+    // this is just an interpolation function, don't make any changes to the object's transform or keyframes here
     getLocalTransform() {
         // pick between this.animation and this.#singleShotAnimation
+
+        // now that we're introducing physics, this function is going to get more complicated and it could be split into multiple functions
+        // but for now I'm just going to add to this function
+
+        // for now, an object can either have an animation, or it can be responsive to physics
+        // and for now, the only force in our simulation will be gravity
+        // if there is an animation, we'll give that precedence over physics
+        // if there is phys
+
         const animation = this.#singleShotAnimation ?? this.animation;
 
-        if (!animation) {
+        if (!animation && !this.isResponsiveToPhysics) {
             return this.defaultLocalTransform;
+        }
+
+        if (!animation && this.isResponsiveToPhysics) {
+            if (!this.getSceneRoot().isStarted()) {
+                return this.defaultLocalTransform;
+            }
+
+            // handle physics here
+
+            // okay let's implement gravity
+
+            // for now, gravity is the only force acting on our objects
+            // f = m * g, g = 10 m/s^2, f = m * a, a = g = 10
+            // acceleration is constant: it's vec3(0, -10, 0)
+
+            // since we're keeping track of elapsed time, and we know acceleration is constant the whole time,
+            // we can calculate position at any elapsed time using the start position and velocity (0)
+
+            // p = p0 + v0 * t + 1/2 * a * t^2
+
+            // p0 is this.translationMatrix.getTranslation()
+            // v0 is 0
+            // a is vec3(0, -10, 0)
+            // t is this.getSceneRoot().getTimeElapsed()
+
+            // we need to make sure we're using the right units
+            // our t is in ms, so we should put g into m/ms^2 or put t into s
+            // also g is in meters, which doesn't mean anything yet in our world, but I'll just leave it like that
+
+            const p0 = this.translationMatrix.getTranslation();
+            const a = new Vec3({x: 0, y: -10, z: 0});
+            const t = this.getSceneRoot().getTimeElapsed() / 1000;
+
+            const position = p0.plus(a.times(0.5 * t * t))
+
+            const T = Mat4.translate(position);
+
+            return T.times(this.rotationMatrix).times(this.scaleMatrix);
         }
 
         // give defaults to unset properties

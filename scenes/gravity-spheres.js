@@ -19,6 +19,7 @@ export function buildScene(gl) {
             radius,
             translationMatrix: Mat4.translate({x: xPos, y: yPos, z: zPos}),
             color: Color.random,
+            isResponsiveToPhysics: true,
             parent: sceneRoot
         }, gl);
     }

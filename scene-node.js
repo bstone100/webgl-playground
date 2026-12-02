@@ -267,7 +267,6 @@ export class SceneNode {
         // for now, an object can either have an animation, or it can be responsive to physics
         // and for now, the only force in our simulation will be gravity
         // if there is an animation, we'll give that precedence over physics
-        // if there is phys
 
         const animation = this.#singleShotAnimation ?? this.animation;
 
@@ -298,20 +297,6 @@ export class SceneNode {
             // a is vec3(0, -10, 0)
             // t is this.getSceneRoot().getTimeElapsed()
 
-            // we need to make sure we're using the right units
-            // our t is in ms, so we should put g into m/ms^2 or put t into s
-            // also g is in meters, which doesn't mean anything yet in our world, but I'll just leave it like that
-
-            // okay that was really easy, now we need to add some ground so that our spheres don't fall forever
-            // okay, I've added ground
-            // now we need to stop our object from going below the ground
-            // this is going to be some basic collision detection
-            // let's start by comparing the aabb of this object with the aabb of the ground
-            // we need to use world AABBs
-            // that means take the local aabb, transform the 8 vertices of the box to world space, then find the min and max of the world space vertices, then you have a world aabb
-            
-            // then find the centers of those aabbs, take the vector between them
-
             if (checkCollision) {
                 const ground = this.getSceneRoot().getGround();
                 // if there is no ground, objects will fall forever
@@ -322,35 +307,23 @@ export class SceneNode {
                         yPos
                     } = this.intersectGround(ground);
 
-                    // now what do we do
                     // we don't allow this object to advance down to due gravity
                     // so this object's position will be right above the intersection point
                     // we can just directly set the y value of this object's translation
-
-                    // okay I'm seeing some issues
-                    // the objects (some of them) are pausing briefly where they should, and then continuing downward
-                    // we shouldn't be using a generalized intersection check for Y
-                    // for x and z we want generalized intersection, but for Y, it intersects if the bottom of this object is any lower than it should be
-                    // let's make the intersect function more specific
 
                     if (intersects) {
                         const position = this.translationMatrix.getTranslation();
                         position.y = yPos;
                         const T = Mat4.translate(position);
 
-                        // oh crap I forgot to account for scale in the intersection code
-                        // wait nevermind I do account for scale since I'm using world AABBs
-
                         return T.times(this.rotationMatrix).times(this.scaleMatrix);
                     }
                 }
             }
 
-
-
             const p0 = this.translationMatrix.getTranslation();
-            const a = new Vec3({x: 0, y: -2, z: 0});
-            const t = this.getSceneRoot().getTimeElapsed() / 1000;
+            const a = new Vec3({x: 0, y: -10, z: 0});
+            const t = this.getSceneRoot().getTimeElapsed() / 1000; // convert from ms to s
 
             const position = p0.plus(a.times(0.5 * t * t))
 

@@ -46,9 +46,12 @@
   - [ ] don't allow objects to go through each other
     - [ ] they should have realistic collisions based on their properties
     - [ ] so they might bounce off of each other or just stop moving
-  - [ ] make objects respect gravity
+  - [x] make objects respect gravity
   - [ ] could give objects their own gravity field and let other objects orbit them
   - [ ] make motion respect physics equations
+  - [ ] implement ability to generate forces other than gravity
+  - [ ] make motion respect all forces acting on object
+  - [ ] make spheres be able to bounce, depending on their bounciness/elasticity/whatever
 - [ ] be able to define a boundary volume in which the camera is allowed to travel
 - [ ] add 3D manipulators for moving, rotating, scaling objects
   - [ ] for moving, the object usually gets coordinate axes positioned on its aabb

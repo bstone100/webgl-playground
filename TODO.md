@@ -47,8 +47,9 @@
     - [ ] they should have realistic collisions based on their properties
     - [ ] so they might bounce off of each other or just stop moving
   - [x] make objects respect gravity
-    - [ ] add damping, I forgot to do that
-    - [ ] make the balls bounce
+    - [x] add damping, I forgot to do that
+    - [x] make the balls bounce
+    - [ ] make the balls bounce off of each other
   - [ ] could give objects their own gravity field and let other objects orbit them
   - [ ] make motion respect physics equations
   - [ ] implement ability to generate forces other than gravity
@@ -81,6 +82,7 @@
 
 - [x] after switching scenes, the home button isn't making the camera animate home
 - [ ] need selected object info in the ui to update as objects are moving
+- [ ] don't allow objects to bounce forever, giving the appearance of vibration
 
 
 ## Brainstorming

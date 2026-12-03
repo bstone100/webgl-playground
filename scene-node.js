@@ -292,10 +292,26 @@ export class SceneNode {
 
             // p = p0 + v0 * t + 1/2 * a * t^2
 
-            // p0 is this.translationMatrix.getTranslation()
-            // v0 is 0
-            // a is vec3(0, -10, 0)
-            // t is this.getSceneRoot().getTimeElapsed()
+            // alright let's list what we have and what we still need
+            // our spheres fall due to gravity and they stop when they come into contact with the ground
+            // now we need the spheres to bounce back up
+            // I'm not certain of the physics so I'm going to just do my best to simulate it
+            // I want to keep position as a function of time
+            // okay so what happens when the ball hits the ground
+            // there is a short period of time where the ball compresses down like a spring
+            // during this time the y position is known, let's just say 0, but the velocity doesn't gradually change
+            // the velocity flips directions as soon as the ball is done compressing
+            // so if the contact was at t = 4, then let's say that starting at t = 4, p0 is 0, v0 is the opposite of what it was at contact, and a is still gravity
+
+            // during the initial drop: p = p0 + 0.5*-10*t*t, v = -10t
+            // find the time when the first contact occurs: contact yPos = p0 + -5*t*t
+            // use that time to find what the velocity is at that time
+            // then when time is after the first contact, we use a new equation where p0 = contact yPos, and v0 is the initial contact velocity flipped
+
+            // okay let's code that all up
+            // so we need to know in advance what the contact pos is
+            // let's calculate that here
+
 
             if (checkCollision) {
                 const ground = this.getSceneRoot().getGround();
@@ -307,9 +323,8 @@ export class SceneNode {
                         yPos
                     } = this.intersectGround(ground);
 
-                    // we don't allow this object to advance down to due gravity
-                    // so this object's position will be right above the intersection point
-                    // we can just directly set the y value of this object's translation
+                    // I'm starting to see that this is a bad approach to use elapsed time instead of integrating time
+                    // you know what I'm going to make a branch here, ditch keyframe animation, and just use physics
 
                     if (intersects) {
                         const position = this.translationMatrix.getTranslation();
@@ -325,7 +340,7 @@ export class SceneNode {
             const a = new Vec3({x: 0, y: -10, z: 0});
             const t = this.getSceneRoot().getTimeElapsed() / 1000; // convert from ms to s
 
-            const position = p0.plus(a.times(0.5 * t * t))
+            const position = p0.plus(a.times(0.5 * t * t));
 
             const T = Mat4.translate(position);
 

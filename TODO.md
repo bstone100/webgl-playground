@@ -47,6 +47,8 @@
     - [ ] they should have realistic collisions based on their properties
     - [ ] so they might bounce off of each other or just stop moving
   - [x] make objects respect gravity
+    - [ ] add damping, I forgot to do that
+    - [ ] make the balls bounce
   - [ ] could give objects their own gravity field and let other objects orbit them
   - [ ] make motion respect physics equations
   - [ ] implement ability to generate forces other than gravity

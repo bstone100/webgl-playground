@@ -13,6 +13,8 @@ export class SceneNode {
     #currentRotationMatrix = null;
     #currentScaleMatrix = null;
     #currentLinearVelocity = null;
+    #previousContactSpeed = null;
+    #isAtRest = false; // this could be a public property if you wanted an object to start at rest
 
     constructor(props = {}) {
         const {
@@ -76,6 +78,8 @@ export class SceneNode {
         this.#currentRotationMatrix = Mat4.copy(this.rotationMatrix);
         this.#currentScaleMatrix = Mat4.copy(this.scaleMatrix);
         this.#currentLinearVelocity = new Vec3(this.linearVelocity);
+        this.#previousContactSpeed = null;
+        this.#isAtRest = false;
 
         for (const child of this.children) {
             child.resetMotionVariables();
@@ -302,6 +306,8 @@ export class SceneNode {
 
         if (!this.isResponsiveToPhysics) return;
 
+        if (this.#isAtRest) return;
+
         const deltaTimeMs = this.getSceneRoot().getDeltaTime();
 
         let p = this.#currentTranslationMatrix.getTranslation();
@@ -310,11 +316,26 @@ export class SceneNode {
         const t = deltaTimeMs / 1000; // seconds
         let d = 0.5; // proportion of velocity retained per second
 
+        // we need to allow an object to come to rest once it is done bouncing
+        // when an object is at rest, the ground is applying an upwards force that negates gravity
+        // so an object at rest has 0 acceleration and 0 velocity
+        // we can detect when an object hass come to rest
+        // the speed at contact eventually flattens to the point where it just fluctuates between similar values
+        // giving the appearance of vibration
+        // we can detect that the speed has flattened by comparing the previous contact speed with the new contact speed
+        // contact speed should perpetually decrease to 0, so if the new speed is for some reason greater than the previous speed, we know that the speed curve has flattened, and we can declare the object to be at rest
+
+        // console.log("before");
+        // console.log({p, v});
+
         // update p first: p' = p + vt + at^2
         p = p.plus(v.times(t)).plus(a.times(t * t));
 
         // then update v: v' = vd^t + at
         v = v.times(Math.pow(d, t)).plus(a.times(t));
+
+        // console.log("after");
+        // console.log({p, v});
 
         // apply damping to velocity here
 
@@ -335,30 +356,38 @@ export class SceneNode {
             } = this.intersectGround(ground);
 
             if (intersects) {
-
-                // okay so we know there is an intersection
-                // but now that we have velocity to work with, we can do the more sensical thing and just flip its direction
-                // actually we should reflect it, but whatever
-                // well flip the y velocity at least
-
+                // flip velocity
                 this.#currentLinearVelocity = this.#currentLinearVelocity.negate();
-
-                // aight here goes nothing
-                // crap it didn't work, wait that's cus this function isn't called
-                // okay it works but we need to move this object back up to its previous height otherwise we will get infinite collisions
-                // well good thing I already did that work yesterday
-
                 // I think we are getting too much intersection, due to floating point error, or something like that
                 // hmm, well it doesn't matter we should be applying dampening/drag anyways
 
-                this.#currentTranslationMatrix.setTranslation({y: yPos});
+                // we need to allow the object to come to a complete rest if it has stopped bouncing
+                // how can we tell when this has happened?
+                // well there will be an intersection and the approaching velocity will be very close to 0
+
+                // so we can just check right here if the speed is around 0 and if so set a flag on the object that it's at rest
+
+                const contactSpeed = this.#currentLinearVelocity.length();
+
+                if (this.#previousContactSpeed !== null) {
+                    if (contactSpeed > this.#previousContactSpeed) {
+                        // declare that this object is at rest
+                        this.#isAtRest = true;
+                        this.#currentLinearVelocity = new Vec3;
+                    }
+                }
+
+                this.#previousContactSpeed = contactSpeed;
 
 
-                // const position = this.translationMatrix.getTranslation();
-                // position.y = yPos;
-                // const T = Mat4.translate(position);
+                // console.log(speed);
+
+                // if (speed < ) {
                 //
-                // return T.times(this.rotationMatrix).times(this.scaleMatrix);
+                // }
+                //
+
+                this.#currentTranslationMatrix.setTranslation({y: yPos});
             }
         }
     }

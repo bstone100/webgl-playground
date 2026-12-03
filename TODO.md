@@ -82,7 +82,7 @@
 
 - [x] after switching scenes, the home button isn't making the camera animate home
 - [ ] need selected object info in the ui to update as objects are moving
-- [ ] don't allow objects to bounce forever, giving the appearance of vibration
+- [x] don't allow objects to bounce forever, giving the appearance of vibration
 
 
 ## Brainstorming
@@ -126,6 +126,8 @@ You don't need to worry about web technology becoming obsolete. It won't because
 Damn I didn't realize how much code was in the agario client, no wonder the website is so slow. I see one file with over 100k lines of javascript. This is the first time I've ever actually looked at the agario source code. I see they user shaders which is what I was wondering. It looks like a pretty complicated, maybe convoluted client code, for a game that is very simple. This is surprising to me, but it does explain why the performance is so bad. The performance got progressively worse over time. But anyways, they must use shaders for rendering the physics effects of cells overlapping with each other and swallowing each other.
 
 When implementing global collision detection between all objects, we cannot do a naive approach of testing every object against every other object. We need to be using bounding volumes, and we need to be actively categorizing objects into subdivisions of the world.
+
+I think doing some creative writing would yield some better game ideas than doing anything else.
 
 
 

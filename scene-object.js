@@ -262,7 +262,7 @@ export class SceneObject extends SceneNode {
 
         const xIntersects = Math.abs(distance.x) < thisAABB.width / 2 + groundAABB.width / 2;
         // const yIntersects = Math.abs(distance.y) < thisAABB.height / 2 + groundAABB.height / 2;
-        const yIntersects = thisAABB.bottom <= groundAABB.top;
+        const yIntersects = thisAABB.bottom < groundAABB.top;
         const zIntersects = Math.abs(distance.z) < thisAABB.depth / 2 + groundAABB.depth / 2;
 
         // while we're here let's also calculate where we should place this object

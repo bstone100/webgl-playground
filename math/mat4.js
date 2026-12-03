@@ -107,9 +107,9 @@ export class Mat4 {
     }
 
     setTranslation(vec3) {
-        this.m[0][3] = vec3.x;
-        this.m[1][3] = vec3.y;
-        this.m[2][3] = vec3.z;
+        if (vec3.x) this.m[0][3] = vec3.x;
+        if (vec3.y) this.m[1][3] = vec3.y;
+        if (vec3.z) this.m[2][3] = vec3.z;
     }
 
     getTranslation() {

@@ -234,6 +234,7 @@ export class SceneNode {
     updateTransform() {
         this.integrateForward();
         this.animateForward();
+        this.detectCollisions();
 
         for (const child of this.children) {
             child.updateTransform();
@@ -307,12 +308,13 @@ export class SceneNode {
         let v = this.#currentLinearVelocity;
         const a = new Vec3({x: 0, y: -10, z: 0}); // in world units per second
         const t = deltaTimeMs / 1000; // seconds
+        let d = 0.5; // proportion of velocity retained per second
 
         // update p first: p' = p + vt + at^2
         p = p.plus(v.times(t)).plus(a.times(t * t));
 
-        // then update v: v' = v + at
-        v = v.plus(a.times(t));
+        // then update v: v' = vd^t + at
+        v = v.times(Math.pow(d, t)).plus(a.times(t));
 
         // apply damping to velocity here
 
@@ -320,27 +322,45 @@ export class SceneNode {
         this.#currentTranslationMatrix.setTranslation(p);
     }
 
-    detectCollision() {
-        // const ground = this.getSceneRoot().getGround();
-        // // if there is no ground, objects will fall forever
-        // if (ground) {
-        //     // check intersection
-        //     const {
-        //         intersects,
-        //         yPos
-        //     } = this.intersectGround(ground);
-        //
-        //     // I'm starting to see that this is a bad approach to use elapsed time instead of integrating time
-        //     // you know what I'm going to make a branch here, ditch keyframe animation, and just use physics
-        //
-        //     if (intersects) {
-        //         const position = this.translationMatrix.getTranslation();
-        //         position.y = yPos;
-        //         const T = Mat4.translate(position);
-        //
-        //         return T.times(this.rotationMatrix).times(this.scaleMatrix);
-        //     }
-        // }
+    detectCollisions() {
+        if (!this.isResponsiveToPhysics) return;
+
+        const ground = this.getSceneRoot().getGround();
+        // if there is no ground, objects will fall forever
+        if (ground) {
+            // check intersection
+            const {
+                intersects,
+                yPos
+            } = this.intersectGround(ground);
+
+            if (intersects) {
+
+                // okay so we know there is an intersection
+                // but now that we have velocity to work with, we can do the more sensical thing and just flip its direction
+                // actually we should reflect it, but whatever
+                // well flip the y velocity at least
+
+                this.#currentLinearVelocity = this.#currentLinearVelocity.negate();
+
+                // aight here goes nothing
+                // crap it didn't work, wait that's cus this function isn't called
+                // okay it works but we need to move this object back up to its previous height otherwise we will get infinite collisions
+                // well good thing I already did that work yesterday
+
+                // I think we are getting too much intersection, due to floating point error, or something like that
+                // hmm, well it doesn't matter we should be applying dampening/drag anyways
+
+                this.#currentTranslationMatrix.setTranslation({y: yPos});
+
+
+                // const position = this.translationMatrix.getTranslation();
+                // position.y = yPos;
+                // const T = Mat4.translate(position);
+                //
+                // return T.times(this.rotationMatrix).times(this.scaleMatrix);
+            }
+        }
     }
 
     // can we perform keyframe animation given just a delta time?

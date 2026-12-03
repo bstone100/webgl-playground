@@ -33,53 +33,53 @@ export class Axis extends SceneNode {
         switch (this.axis) {
             case "Y": {
                 // translate cylinder up by its height / 2
-                this.#cylinder.translationMatrix.setTranslation(new Vec3({y: this.#cylinder.height / 2}));
+                this.#cylinder.setInitialTranslation(new Vec3({y: this.#cylinder.height / 2}));
 
                 // translate cone up by cylinder height plus cone height / 2
-                this.#cone.translationMatrix.setTranslation(new Vec3({y: this.#cylinder.height + this.#cone.height / 2}));
+                this.#cone.setInitialTranslation(new Vec3({y: this.#cylinder.height + this.#cone.height / 2}));
 
                 this.setColor(new Color({r: 0, g: 1, b: 0, a: 1}));
                 break;
             }
             case "X": {
-                this.#cylinder.rotationMatrix = Mat4.rotate({
+                this.#cylinder.setInitialRotationMatrix(Mat4.rotate({
                     angle: 90,
                     unit: "degrees",
                     direction: "clockwise",
                     axis: "Z"
-                });
-                this.#cone.rotationMatrix = Mat4.rotate({
+                }));
+                this.#cone.setInitialRotationMatrix(Mat4.rotate({
                     angle: 90,
                     unit: "degrees",
                     direction: "clockwise",
                     axis: "Z"
-                });
+                }));
 
                 // now translate along x axis
-                this.#cylinder.translationMatrix.setTranslation(new Vec3({x: this.#cylinder.height / 2}));
-                this.#cone.translationMatrix.setTranslation(new Vec3({x: this.#cylinder.height + this.#cone.height / 2}));
+                this.#cylinder.setInitialTranslation(new Vec3({x: this.#cylinder.height / 2}));
+                this.#cone.setInitialTranslation(new Vec3({x: this.#cylinder.height + this.#cone.height / 2}));
 
                 this.setColor(new Color({r: 1, g: 0, b: 0, a: 1}));
                 break;
             }
             case "Z": {
                 // rotate 90 degrees counterclockwise about x axis
-                this.#cylinder.rotationMatrix = Mat4.rotate({
+                this.#cylinder.setInitialRotationMatrix(Mat4.rotate({
                     angle: 90,
                     unit: "degrees",
                     direction: "counterclockwise",
                     axis: "X"
-                });
-                this.#cone.rotationMatrix = Mat4.rotate({
+                }));
+                this.#cone.setInitialRotationMatrix(Mat4.rotate({
                     angle: 90,
                     unit: "degrees",
                     direction: "counterclockwise",
                     axis: "X"
-                });
+                }));
 
                 // translate on z
-                this.#cylinder.translationMatrix.setTranslation(new Vec3({z: this.#cylinder.height / 2}));
-                this.#cone.translationMatrix.setTranslation(new Vec3({z: this.#cylinder.height + this.#cone.height / 2}));
+                this.#cylinder.setInitialTranslation(new Vec3({z: this.#cylinder.height / 2}));
+                this.#cone.setInitialTranslation(new Vec3({z: this.#cylinder.height + this.#cone.height / 2}));
 
                 this.setColor(new Color({r: 0, g: 0, b: 1, a: 1}));
                 break;

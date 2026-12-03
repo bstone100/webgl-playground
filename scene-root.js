@@ -16,15 +16,14 @@ export class SceneRoot extends SceneNode {
     #grid = null;
     #axes = null;
     #ground = null;
-    // we're going to track t directly here
-    #startTime = null;
-    #timeElapsed = 0;
-    #previousTime = null;
-    #currentTime = null;
+    #startTime = null; // time at the start of the game
+    #previousTime = null; // time of previous frame
+    #currentTime = null; // time of current frame
     #isPaused = false;
     #isStarted = false;
-    #activationTime = null;
-    #endOfTimelineTime = 5000;
+    #activationTime = null; // time when this scene was loaded
+    #deltaTime = 0; // time since previous frame
+    #elapsedTime = 0; // total delta time since since start of game
 
     constructor(props, gl) {
         super(props);
@@ -64,16 +63,20 @@ export class SceneRoot extends SceneNode {
         return this.#currentTime;
     }
 
-    getTimeElapsed() {
-        return this.#timeElapsed;
-    }
-
     getStartTime() {
         return this.#startTime;
     }
 
     getActivationTime() {
         return this.#activationTime;
+    }
+
+    getDeltaTime() {
+        return this.#deltaTime;
+    }
+
+    getElapsedTime() {
+        return this.#elapsedTime;
     }
 
     // this is called when this scene is set to be the active scene
@@ -86,10 +89,9 @@ export class SceneRoot extends SceneNode {
     start() {
         if (!this.#isStarted) {
             this.#startTime = performance.now();
-            this.#timeElapsed = 0;
+            this.#elapsedTime = 0;
             this.#isStarted = true;
             this.#isPaused = false;
-            this.#previousTime = null;
         }
     }
 
@@ -97,7 +99,6 @@ export class SceneRoot extends SceneNode {
     pause() {
         if (this.#isStarted && !this.#isPaused) {
             this.#isPaused = true;
-            this.#endOfTimelineTime = Math.max(this.#timeElapsed, this.#endOfTimelineTime);
         }
     }
 
@@ -107,44 +108,41 @@ export class SceneRoot extends SceneNode {
         }
     }
 
+    // should probably reload the scene
+    // meaning go through scene graph and make each node reset its transform and velocity back to the initial value
     reset() {
         this.#startTime = null;
-        this.#previousTime = null;
         this.#isPaused = false;
-        this.#timeElapsed = 0;
         this.#isStarted = false;
-        this.#endOfTimelineTime = 5000;
+
+        this.resetMotionVariables();
     }
 
-    setTimeline(val) {
-        // map the value from [0, 100] to [0, this.#timeElapsedAtPause]
-        if (this.#isStarted && this.#isPaused) {
-            this.#timeElapsed = val / 100 * this.#endOfTimelineTime;
-        }
-    }
-
-    getTimelineVal() {
-        return clamp(0, this.#timeElapsed / this.#endOfTimelineTime * 100, 100);
-    }
-
-    // this gets called every frame
-    // we need to track the time of the previous frame and get the delta from the previous frame to now
-    draw() {
-        // decide what t is here
-
+    // update time, then recursively integrate and animate scene graph
+    // this is where we need to handle being started and paused
+    // don't advance animations or integrate forward if not started or paused
+    // except for the active camera, which so conveniently we have access to right here
+    // camera doesn't need delta time or elapsed time
+    updateTransform() {
         this.#currentTime = performance.now();
 
+        // advance game time forward
         if (this.#isStarted && !this.#isPaused) {
             if (this.#previousTime !== null) {
-                const deltaTime = this.#currentTime - this.#previousTime;
-                this.#timeElapsed += deltaTime;
+                this.#deltaTime = this.#currentTime - this.#previousTime;
+                this.#elapsedTime += this.#deltaTime;
             }
         }
 
         this.#previousTime = this.#currentTime;
 
-
-        super.draw();
+        if (this.#isStarted && !this.#isPaused) {
+            // recurse down the scene graph, updating animations and integrating physics
+            super.updateTransform();
+        } else {
+            // just update the camera
+            this.getActiveCamera().updateTransform();
+        }
     }
 
     getActiveCamera() {

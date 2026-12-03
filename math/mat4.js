@@ -422,6 +422,16 @@ export class Mat4 {
         this.m[3][2] = vec4.z;
         this.m[3][3] = vec4.w;
     }
+
+    static copy(oldMat4) {
+        const newMat4 = new Mat4;
+        for (let row = 0; row < 4; row++) {
+            for (let col = 0; col < 4; col++) {
+                newMat4.m[row][col] = oldMat4.m[row][col];
+            }
+        }
+        return newMat4;
+    }
 }
 
 

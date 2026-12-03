@@ -74,7 +74,7 @@ homeButton.addEventListener("click", () => {
 
     const homePos = new Vec3({x: 3, y: 3, z: 3});
 
-    const distanceFromHome = distance(camera.translationMatrix.getTranslation(), homePos);
+    const distanceFromHome = distance(camera.getLocalTranslation(), homePos);
 
     const velocity = 20; // world units per second
 
@@ -88,7 +88,6 @@ homeButton.addEventListener("click", () => {
     camera.doSingleAnimation({
         duration,
         unit: "s",
-        retain: true,
         easing: {type: "ease-in-cubic"},
         path: "spherical",
         keyframes: [
@@ -126,12 +125,6 @@ resetButton.addEventListener("click", () => {
     activeScene.reset();
 });
 
-const timelineSlider = document.querySelector("#timeline");
-timelineSlider.addEventListener("input", () => {
-    // the value is a number in [0, 100]
-    activeScene.setTimeline(Number.parseInt(timelineSlider.value, 10));
-});
-
 // zoom the camera towards or away from the part of the scene under the cursor
 canvas.addEventListener("wheel", event => {
     event.preventDefault(); // prevent the page from being scrolled
@@ -166,11 +159,13 @@ canvas.addEventListener("wheel", event => {
 
     const newPos = cameraToCursorRay.at(delta_world);
 
+    // no animation
+    // camera.setLocalTranslation(newPos);
+
     // animate the camera to its new position
     camera.doSingleAnimation({
         duration: 100,
         unit: "ms",
-        retain: true,
         easing: "ease-in-out-cubic",
         path: "linear",
         keyframes: [
@@ -234,13 +229,13 @@ window.addEventListener("mousemove", event => {
             const deltaY_angle = deltaY_px * Math.PI / canvas.height;
 
             const camera = activeScene.getActiveCamera();
-            const currentPos = camera.translationMatrix.getTranslation();
+            const currentPos = camera.getLocalTranslation();
 
             // we need to take spherical coordinates relative to the point of rotation
 
             // first find the point of rotation
             // build a ray and then find the intersection between the ray and the xz plane
-            const rotationZ = camera.rotationMatrix.getRotationZ();
+            const rotationZ = camera.getLocalRotationMatrix().getRotationZ();
 
             const ray = new Ray({
                 origin: currentPos,
@@ -281,14 +276,13 @@ window.addEventListener("mousemove", event => {
             // convert back to world space
             const newPosWorld = newPosLocal.plus(hitPoint);
 
-            camera.translationMatrix.setTranslation(newPosWorld);
+            camera.setLocalTranslation(newPosWorld);
 
             // we also need to update the rotation matrix so that the camera is still pointing at the origin
-            camera.rotationMatrix = new Mat4({
+            camera.setLocalRotationMatrix(new Mat4({
                 lookAt: hitPoint,
                 from: newPosWorld
-            });
-
+            }));
             break;
         }
         // right mouse button
@@ -299,21 +293,17 @@ window.addEventListener("mousemove", event => {
             const deltaX_world = -deltaX_px * 0.01;
             const deltaY_world = deltaY_px * 0.01;
 
-            // do x first: move along right basis vector
-
             const camera = activeScene.getActiveCamera();
-            let currentPos = camera.translationMatrix.getTranslation();
-            const rotationX = camera.rotationMatrix.getRotationX();
-            const rotationY = camera.rotationMatrix.getRotationY();
+            let currentPos = camera.getLocalTranslation();
+            const rotationX = camera.getLocalRotationMatrix().getRotationX();
+            const rotationY = camera.getLocalRotationMatrix().getRotationY();
 
             // move along rotation x
             currentPos = currentPos.plus(rotationX.times(deltaX_world));
             // now move along rotation y
             currentPos = currentPos.plus(rotationY.times(deltaY_world));
 
-            // that should do the trick
-            camera.translationMatrix.setTranslation(currentPos);
-
+            camera.setLocalTranslation(currentPos);
             break;
         }
     }
@@ -403,9 +393,9 @@ window.addEventListener("mouseup", event => {
                     nameLabel.textContent = selectedObject.name;
                     typeLabel.textContent = classToClassName.get(selectedObject.constructor);
                     descriptionLabel.textContent = selectedObject.description;
-                    positionLabel.textContent = selectedObject.translationMatrix.getTranslation().toString();
-                    scaleLabel.textContent = selectedObject.scaleMatrix.getScale().toString();
-                    rotationLabel.textContent = selectedObject.rotationMatrix.getRotationEuler().toString()
+                    positionLabel.textContent = selectedObject.getLocalTranslation().toString();
+                    scaleLabel.textContent = selectedObject.getLocalScale().toString();
+                    rotationLabel.textContent = selectedObject.getLocalRotationMatrix().getRotationEuler().toString()
                     colorLabel.textContent = selectedObject.color.toString();
                 } else {
                     nameLabel.textContent = "";
@@ -439,10 +429,9 @@ function draw() {
 
     // recursively draw the scene
     if (activeScene) {
+        activeScene.updateTransform();
         activeScene.draw();
     }
-
-    timelineSlider.value = activeScene.getTimelineVal();
 
     requestAnimationFrame(draw);
 }

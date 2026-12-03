@@ -210,11 +210,10 @@ export class SceneObject extends SceneNode {
         this.gl.uniform4fv(colorUniformLocation, this.color.toArray());
 
         // let's pass this object's transform matrix
-        // this is the one place where we will pass the collision test flag
         this.gl.uniformMatrix4fv(
             this.gl.getUniformLocation(this.#shaderProgram, "u_objectWorldTransform"),
             false,
-            this.getWorldTransform({checkCollision: true}).toArray()
+            this.getWorldTransform().toArray()
         );
 
         // now finally draw

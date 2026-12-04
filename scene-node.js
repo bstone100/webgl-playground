@@ -16,6 +16,8 @@ export class SceneNode {
     #previousContactSpeed = null;
     #stoppedBouncing = false; // this could be a public property if you wanted an object to start at rest
     #currentAngularVelocity = null;
+    #previousAngularSpeed = null;
+    #stoppedRolling = false;
 
     constructor(props = {}) {
         const {
@@ -89,6 +91,8 @@ export class SceneNode {
         this.#previousContactSpeed = null;
         this.#stoppedBouncing = false;
         this.#currentAngularVelocity = new Vec3(this.angularVelocity);
+        this.#previousAngularSpeed = null;
+        this.#stoppedRolling = false;
 
         for (const child of this.children) {
             child.resetMotionVariables();
@@ -389,10 +393,28 @@ export class SceneNode {
         // v' = vd^t
         rotVelo = rotVelo.times(Math.pow(.7, t));
         this.#currentAngularVelocity = rotVelo;
+
+        const currentAngularSpeed = rotVelo.length();
+
+        // when the change in angular velocity gets below a threshold, let's flag that this object has stopped rolling
+        if (this.#previousAngularSpeed !== null) {
+            let deltaAngularSpeed = Math.abs(currentAngularSpeed - this.#previousAngularSpeed);
+            if (deltaAngularSpeed < .001) {
+                this.#stoppedRolling = true;
+                this.#currentAngularVelocity = new Vec3;
+                if (this.#stoppedBouncing) {
+                    this.#currentLinearVelocity = new Vec3;
+                }
+            }
+        }
+
+        this.#previousAngularSpeed = currentAngularSpeed;
     }
 
     detectCollisions() {
         if (!this.isResponsiveToPhysics) return;
+
+        if (this.#stoppedBouncing && this.#stoppedRolling) return;
 
         const ground = this.getSceneRoot().getGround();
         // if there is no ground, objects will fall forever
@@ -413,7 +435,6 @@ export class SceneNode {
                         // let's be more precise here
                         // let's have the flag say be "stopped bouncing", and only set the linear velocity y part to 0
                         this.#stoppedBouncing = true;
-                        // this.#currentLinearVelocity = new Vec3;
                         this.#currentLinearVelocity.y = 0;
                     }
                 }

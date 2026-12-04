@@ -79,6 +79,9 @@ export class SceneNode {
     // set current transform and velocity to the initial values
     // recurse to children
     resetMotionVariables() {
+        // don't reset the camera
+        if (this === this.getSceneRoot().getActiveCamera()) return;
+
         this.#currentTranslationMatrix = Mat4.copy(this.translationMatrix);
         this.#currentRotationMatrix = Mat4.copy(this.rotationMatrix);
         this.#currentScaleMatrix = Mat4.copy(this.scaleMatrix);

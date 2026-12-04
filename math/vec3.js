@@ -1,4 +1,5 @@
 import {Vec4} from "./vec4.js";
+import {random} from "./utils.js";
 
 export class Vec3 extends Vec4 {
     constructor(props = {}) {
@@ -123,6 +124,15 @@ export class Vec3 extends Vec4 {
 
     static negative(vec3) {
         return vec3.times(-1);
+    }
+
+    static get randomUnitVec() {
+        return new Vec3({x: random(-1, 1), y: random(-1, 1), z: random(-1, 1)}).normalize();
+    }
+
+    // reflect incoming vector I about normal vector N
+    static reflect(I, N) {
+        return I.plus(N.times(N.dot(I) * -2));
     }
 }
 

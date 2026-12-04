@@ -232,8 +232,8 @@ export class SceneRoot extends SceneNode {
             const height = 0.1;
             const yPos = -height / 2;
             this.#ground = new Box({
-                width: 10,
-                depth: 10,
+                width: 20,
+                depth: 20,
                 height,
                 translationMatrix: Mat4.translate({y: yPos}),
                 isSelectable: false,

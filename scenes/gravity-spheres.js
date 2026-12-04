@@ -4,6 +4,7 @@ import {random} from "../math/utils.js";
 import {Mat4} from "../math/mat4.js";
 import {Color} from "../math/color.js";
 import {Box} from "../meshes/box.js";
+import {Vec3} from "../math/vec3.js";
 
 export function buildScene(gl) {
     const sceneRoot = new SceneRoot({
@@ -19,11 +20,16 @@ export function buildScene(gl) {
         const yPos = random(radius, 5);
         const xPos = random(-5 + radius, 5 - radius);
         const zPos = random(-5 + radius, 5 - radius);
+
+        // make each sphere start with a linear velocity
+        let linearVelocity = Vec3.randomUnitVec.times(random(5, 10));
+
         new Sphere({
             radius,
             translationMatrix: Mat4.translate({x: xPos, y: yPos, z: zPos}),
             color: Color.random,
             isResponsiveToPhysics: true,
+            linearVelocity,
             parent: sceneRoot
         }, gl);
     }

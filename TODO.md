@@ -56,6 +56,9 @@
                 - [ ] in general you need to reflect about the surface normal at the point of contact
     - [ ] right now the ball motion is inaccurate because the balls aren't rolling after they stop bouncing
         - [ ] the spheres need angular velocity, need to learn how this works
+        - [ ] we need to add a quaternion class to accurately represent continuous rotation
+        - [ ] we need to represent the friction of a surface as a force or torque
+        - [ ] we need to be able to apply a texture to a sphere so that we can tell if it's rotating properly
   - [ ] could give objects their own gravity field and let other objects orbit them
   - [ ] make motion respect physics equations
   - [ ] implement ability to generate forces other than gravity

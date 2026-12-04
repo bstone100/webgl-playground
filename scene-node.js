@@ -15,6 +15,7 @@ export class SceneNode {
     #currentLinearVelocity = null;
     #previousContactSpeed = null;
     #isAtRest = false; // this could be a public property if you wanted an object to start at rest
+    #currentAngularVelocity = null;
 
     constructor(props = {}) {
         const {
@@ -25,6 +26,7 @@ export class SceneNode {
             rotationMatrix = new Mat4,
             scaleMatrix = new Mat4,
             linearVelocity = new Vec3,
+            angularVelocity = new Vec3,
             animation = null,
             isVisible = true,
             color = new Color({r: 1, g: 0, b: 0, a: 1}),
@@ -49,6 +51,9 @@ export class SceneNode {
 
         this.linearVelocity = linearVelocity;
         this.#currentLinearVelocity = new Vec3(linearVelocity);
+
+        this.angularVelocity = angularVelocity;
+        this.#currentAngularVelocity = new Vec3(angularVelocity);
 
         this.animation = animation;
 
@@ -322,10 +327,52 @@ export class SceneNode {
         // then update v: v' = vd^t + at
         v = v.times(Math.pow(d, t)).plus(a.times(t));
 
-        // apply damping to velocity here
-
         this.#currentLinearVelocity = v;
         this.#currentTranslationMatrix.setTranslation(p);
+
+        // we need to also update the rotation of this object based on its angular velocity
+        // we also need to update the angular velocity based on the forces (torque?) being applied to the object right now
+        // I know that a ball rolling on a surface will come to a stop eventually because of friction from the ground
+        // this is a force, I guess it must be acting as a torque in this manner
+
+        // now let's update the current rotation of this object
+        // without a quaternion, we need to do a matrix multiplication for each axes
+        // we are treating a rotation matrix R as being made from rotation matrices Z * Y * X
+        // so the new rotation would be delta Z * delta Y * delta X * R
+
+        // what is delta z?
+        // well angular velocity is stored as radians / second, delta time is a fraction of a second, so delta angle is angular z * delta time
+        // R = R + vt, where R is rotation and v is a vec3 of angular velocity
+
+        // we can skip this for axes with 0 rotational velo
+
+        // I want to also apply dampening to rotational velocity so it slows down
+
+        let rot = this.#currentRotationMatrix;
+        let rotVelo = this.#currentAngularVelocity;
+        let deltaRotVelo = rotVelo.times(t);
+
+        if (rotVelo.x !== 0) {
+            const Rx = Mat4.rotate({angle: deltaRotVelo.x, axis: "X"});
+            rot = Rx.times(rot);
+        }
+        if (rotVelo.y !== 0) {
+            const Ry = Mat4.rotate({angle: deltaRotVelo.y, axis: "Y"});
+            rot = Ry.times(rot);
+        }
+        if (rotVelo.z !== 0) {
+            const Rz = Mat4.rotate({angle: deltaRotVelo.z, axis: "Z"});
+            rot = Rz.times(rot);
+        }
+
+        // new rotation is Rz * Ry * Rx * R
+        this.#currentRotationMatrix = rot;
+
+        // let's apply some dampening to angular velocity here
+        // need to reduce rotVelo by d
+        // v' = vd^t
+        rotVelo = rotVelo.times(Math.pow(d, t));
+        this.#currentAngularVelocity = rotVelo;
     }
 
     detectCollisions() {
@@ -362,12 +409,7 @@ export class SceneNode {
                 this.#currentLinearVelocity = Vec3.reflect(this.#currentLinearVelocity, Vec3.up);
 
 
-                // console.log(speed);
 
-                // if (speed < ) {
-                //
-                // }
-                //
 
                 this.#currentTranslationMatrix.setTranslation({y: yPos});
             }

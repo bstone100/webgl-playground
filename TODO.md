@@ -59,6 +59,8 @@
         - [ ] we need to add a quaternion class to accurately represent continuous rotation
         - [ ] we need to represent the friction of a surface as a force or torque
         - [ ] we need to be able to apply a texture to a sphere so that we can tell if it's rotating properly
+        - [ ] we need to accurately check intersection between sphere and box instead of using aabb of sphere
+        - [ ] there needs to be a period where the balls roll but don't bounce
   - [ ] could give objects their own gravity field and let other objects orbit them
   - [ ] make motion respect physics equations
   - [ ] implement ability to generate forces other than gravity

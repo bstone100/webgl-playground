@@ -21,8 +21,11 @@ export function buildScene(gl) {
         const xPos = random(-5 + radius, 5 - radius);
         const zPos = random(-5 + radius, 5 - radius);
 
+        // okay my logic works, let's now make linear and angular velo random
+
         // make each sphere start with a linear velocity
-        let linearVelocity = Vec3.randomUnitVec.times(random(5, 10));
+        let linearVelocity = Vec3.randomUnitVec.times(random(5, 10)); // linear speed in [5, 10] units/sec
+        // let linearVelocity = new Vec3({x: 3, z: 3});
 
         // let's give the spheres some initial rotational velocity
         // these are in radians per second, per axis
@@ -30,7 +33,8 @@ export function buildScene(gl) {
         // counterclockwise (positive) rotation about the x axis would result in a ball rolling forward on the +z axis
         // a value of 2pi means 2pi radians per second, which is 1 rotation per second, which is 60 rpm
         // let's try 6pi
-        let angularVelocity = new Vec3({x: 6 * Math.PI});
+        // let angularVelocity = new Vec3({x: 6 * Math.PI, z: -6 * Math.PI});
+        let angularVelocity = Vec3.randomUnitVec.times(random(2 * Math.PI, 10 * Math.PI)); // angular speed in [2pi, 10pi] radians/sec
 
         // I am going to give each sphere a cone child that will point in the direction of the sphere's +z axis
         // better yet let's use an axis or axes
@@ -40,7 +44,7 @@ export function buildScene(gl) {
             translationMatrix: Mat4.translate({x: xPos, y: yPos, z: zPos}),
             color: Color.random,
             isResponsiveToPhysics: true,
-            // linearVelocity,
+            linearVelocity,
             angularVelocity,
             parent: sceneRoot,
             children: [

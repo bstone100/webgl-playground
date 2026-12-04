@@ -85,6 +85,7 @@ export class SceneNode {
         this.#currentLinearVelocity = new Vec3(this.linearVelocity);
         this.#previousContactSpeed = null;
         this.#isAtRest = false;
+        this.#currentAngularVelocity = new Vec3(this.angularVelocity);
 
         for (const child of this.children) {
             child.resetMotionVariables();
@@ -408,7 +409,42 @@ export class SceneNode {
                 // reflect about the surface normal, which for now is just pointing up since the ground has no rotation
                 this.#currentLinearVelocity = Vec3.reflect(this.#currentLinearVelocity, Vec3.up);
 
+                // we need to now figure out how does angular velocity at contact affect linear velocity after the bounce
+                // the following applies for a bounce off surface normal (0, 1, 0)
+                // +x rot = +z linear
+                // -x rot = -z linear
+                // +z rot = -x linear
+                // -z rot = +x linear
+                // on a floor surface, y rotational velo has no impact on linear velo
+                // but on a wall surface with surface normal (-1, 0, 0):
+                // +y rot = +z linear
+                // -y rot = -z linear
+                // +z rot = -y linear
+                // -z rot = +y linear
+                // x rotation would have no impact on linear velo
 
+                // okay I am starting to see a pattern
+                // I'm not sure how this generalizes
+                // but we don't need to generalize yet, we are only dealing with the up vector surface normal
+                // so we know how x and z rotational velo affect z and x linear velocity, and we know that y rotational velo doesn't affect linear velo here
+
+                // let's apply this and then experiment with the degree
+
+                // we should apply our changes after reflecting
+                // how should we map radians to linear units
+                // we could say that +2pi rad/sec about x axis (1 rotation/sec) adds +1 world unit / sec to linear velocity z
+                // so do rad/2pi
+
+                let xRotToZLinear = this.#currentAngularVelocity.x / (2 * Math.PI);
+                let zRotToXLinear = -this.#currentAngularVelocity.z / (2 * Math.PI)
+
+                this.#currentLinearVelocity.x += zRotToXLinear;
+                this.#currentLinearVelocity.z += xRotToZLinear;
+
+                // alright let's see what this looks like
+                // this looks really good, I'm not sure if it's physically accurate
+                // yeah I think we nailed it
+                // need to test it combined with linear velo
 
 
                 this.#currentTranslationMatrix.setTranslation({y: yPos});

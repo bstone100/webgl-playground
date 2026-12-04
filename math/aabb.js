@@ -57,6 +57,14 @@ export class AABB {
         });
     }
 
+    get bottomMiddle() {
+        return new Point3({
+            x: this.left + this.width / 2,
+            y: this.bottom,
+            z: this.back + this.depth / 2
+        });
+    }
+
     getVertices() {
         return [
             // top face

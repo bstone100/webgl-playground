@@ -17,7 +17,7 @@ export function buildScene(gl) {
         // don't add any animation, we're going to apply gravity to them and make them bounce
         // spread them out on the xz plane
         const radius = random(0.1, 0.75);
-        const yPos = random(radius, 5);
+        const yPos = random(radius + 0.5, 5);
         const xPos = random(-5 + radius, 5 - radius);
         const zPos = random(-5 + radius, 5 - radius);
 
@@ -48,7 +48,9 @@ export function buildScene(gl) {
             angularVelocity,
             parent: sceneRoot,
             children: [
-                new Axes({isSelectable: false}, gl)
+                new Axes({
+                    isSelectable: false
+                }, gl)
             ]
         }, gl);
     }

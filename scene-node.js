@@ -14,7 +14,7 @@ export class SceneNode {
     #currentScaleMatrix = null;
     #currentLinearVelocity = null;
     #previousContactSpeed = null;
-    #isAtRest = false; // this could be a public property if you wanted an object to start at rest
+    #stoppedBouncing = false; // this could be a public property if you wanted an object to start at rest
     #currentAngularVelocity = null;
 
     constructor(props = {}) {
@@ -84,7 +84,7 @@ export class SceneNode {
         this.#currentScaleMatrix = Mat4.copy(this.scaleMatrix);
         this.#currentLinearVelocity = new Vec3(this.linearVelocity);
         this.#previousContactSpeed = null;
-        this.#isAtRest = false;
+        this.#stoppedBouncing = false;
         this.#currentAngularVelocity = new Vec3(this.angularVelocity);
 
         for (const child of this.children) {
@@ -184,6 +184,9 @@ export class SceneNode {
         let min = Point3.infinity;
         let max = Point3.negativeInfinity;
         let isNull = true;
+
+        // let's not allow non selectable objects to contribute (we could make a new flag too)
+        if (!this.isSelectable) return null;
 
         if (this.isSceneObject()) {
             const aabb = this.getLocalAABB();
@@ -312,21 +315,30 @@ export class SceneNode {
 
         if (!this.isResponsiveToPhysics) return;
 
-        if (this.#isAtRest) return;
+        // if (this.#stoppedBouncing) return;
 
         const deltaTimeMs = this.getSceneRoot().getDeltaTime();
 
+        // if the stopped bouncing flag is true, then we need to set acceleration to 0 since the upward force from the ground cancels out gravity
+
         let p = this.#currentTranslationMatrix.getTranslation();
         let v = this.#currentLinearVelocity;
-        const a = new Vec3({x: 0, y: -10, z: 0}); // in world units per second
+        // const a = new Vec3({x: 0, y: -10, z: 0}); // in world units per second
+        const a = new Vec3({x: 0, y: this.#stoppedBouncing ? 0 : -10, z: 0});
         const t = deltaTimeMs / 1000; // seconds
-        let d = 0.5; // proportion of velocity retained per second
+
+        // I think there should be a separate dampening constant for linear and angular velocity
+        // I think dampening is supposed to represent both air resistance and surface friction
+        // linear velocity is affected I think more by air resistance than surface friction
+        // whereas I think rotational velocity is more affected by surface friction than air resistance
+        // but I think dampening itself is a just a poor approximation of real physics
+        // let d = 0.5; // proportion of velocity retained per second
 
         // update p first: p' = p + vt + at^2
         p = p.plus(v.times(t)).plus(a.times(t * t));
 
         // then update v: v' = vd^t + at
-        v = v.times(Math.pow(d, t)).plus(a.times(t));
+        v = v.times(Math.pow(.4, t)).plus(a.times(t));
 
         this.#currentLinearVelocity = v;
         this.#currentTranslationMatrix.setTranslation(p);
@@ -372,7 +384,7 @@ export class SceneNode {
         // let's apply some dampening to angular velocity here
         // need to reduce rotVelo by d
         // v' = vd^t
-        rotVelo = rotVelo.times(Math.pow(d, t));
+        rotVelo = rotVelo.times(Math.pow(.7, t));
         this.#currentAngularVelocity = rotVelo;
     }
 
@@ -382,7 +394,6 @@ export class SceneNode {
         const ground = this.getSceneRoot().getGround();
         // if there is no ground, objects will fall forever
         if (ground) {
-            // check intersection
             const {
                 intersects,
                 yPos
@@ -396,16 +407,17 @@ export class SceneNode {
                 if (this.#previousContactSpeed !== null) {
                     if (contactSpeed > this.#previousContactSpeed) {
                         // declare that this object is at rest
-                        this.#isAtRest = true;
-                        this.#currentLinearVelocity = new Vec3;
+                        // let's be more precise here
+                        // let's have the flag say be "stopped bouncing", and only set the linear velocity y part to 0
+                        this.#stoppedBouncing = true;
+                        // this.#currentLinearVelocity = new Vec3;
+                        this.#currentLinearVelocity.y = 0;
                     }
                 }
 
                 this.#previousContactSpeed = contactSpeed;
 
-                // flip velocity
                 // we need to reflect the velocity vector instead of just flipping it
-                // this.#currentLinearVelocity = this.#currentLinearVelocity.negate();
                 // reflect about the surface normal, which for now is just pointing up since the ground has no rotation
                 this.#currentLinearVelocity = Vec3.reflect(this.#currentLinearVelocity, Vec3.up);
 
@@ -440,12 +452,6 @@ export class SceneNode {
 
                 this.#currentLinearVelocity.x += zRotToXLinear;
                 this.#currentLinearVelocity.z += xRotToZLinear;
-
-                // alright let's see what this looks like
-                // this looks really good, I'm not sure if it's physically accurate
-                // yeah I think we nailed it
-                // need to test it combined with linear velo
-
 
                 this.#currentTranslationMatrix.setTranslation({y: yPos});
             }

@@ -96,6 +96,27 @@ export class Sphere extends SceneObject {
         xyRotations = xyRotations % this.resolution;
         return xzRotations * this.resolution + xyRotations;
     }
+
+    // overload because we don't want to use the world aabb of the sphere
+    // take the aabb, take the bottom middle vertex, then translate it using world space translation, then compare with ground
+    intersectGround(ground) {
+        const thisAABB = this.getLocalAABB();
+        // const bottomMiddleWorld = this.getWorldTransform().getTranslationMatrix().times(thisAABB.bottomMiddle);
+        const bottomMiddleWorld = this.getWorldTransform().getTranslation().plus(thisAABB.bottomMiddle);
+
+        const groundAABB = ground.getWorldAABB();
+
+        if (bottomMiddleWorld.y < groundAABB.top) {
+            return {
+                intersects: true,
+                yPos: groundAABB.top + this.radius
+            }
+        } else {
+            return {
+                intersects: false
+            }
+        }
+    }
 }
 
 

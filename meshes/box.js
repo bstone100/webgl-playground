@@ -213,7 +213,6 @@ export class Box extends SceneObject {
             return 48;
         }
     }
-
 }
 
 

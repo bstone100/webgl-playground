@@ -236,6 +236,15 @@ export class SceneObject extends SceneNode {
         return AABB.from(this.vertices);
     }
 
+    // note: this box contains the world-transformed local aabb
+    // but this is actually not the smallest aabb that can fit around the world tranformed object
+    // there is a smaller box which you would get by first putting every mesh vertex in world space and then taking the aabb
+    // I wonder if there is a way to have the vertex shader compute the world vertices in parallel and then get that data back into the cpu
+    // yes you can, see: https://developer.mozilla.org/en-US/docs/Web/API/WebGLTransformFeedback
+    // but anyways we don't need to do that for primitive shapes
+    // let me make another function that properly gets the world aabb
+    // no actually that doesn't make any sense I was right the first time
+    // the sphere is a special case where for intersection we want to use the local AABB translated with no rotation
     getWorldAABB() {
         let aabb = this.getLocalAABB();
         let localToWorld = this.getWorldTransform();

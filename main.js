@@ -414,6 +414,12 @@ window.addEventListener("mouseup", event => {
     }
 });
 
+let fpsElement = document.querySelector("#fps");
+let deltaBuffer = [];
+let bufferLength = 120;
+let bufferSum = 0;
+let prevTime = null;
+
 // this function is called every frame
 function draw() {
     resizeCanvasToDisplaySize(canvas);
@@ -432,6 +438,24 @@ function draw() {
         activeScene.updateTransform();
         activeScene.draw();
     }
+
+    const currentTime = performance.now();
+    if (prevTime !== null) {
+        const deltaTime = currentTime - prevTime;
+        if (deltaBuffer.length < bufferLength) {
+            deltaBuffer.push(deltaTime);
+            bufferSum += deltaTime;
+        } else {
+            bufferSum -= deltaBuffer[0];
+            deltaBuffer.shift();
+            deltaBuffer.push(deltaTime);
+            bufferSum += deltaTime;
+            let averageDelta = bufferSum / bufferLength;
+            let fps = 1000 / averageDelta;
+            fpsElement.textContent = fps.toFixed();
+        }
+    }
+    prevTime = currentTime;
 
     requestAnimationFrame(draw);
 }

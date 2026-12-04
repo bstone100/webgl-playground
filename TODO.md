@@ -54,13 +54,14 @@
         - [ ] objects need to bounce in the correct direction
                 - [x] off of a flat ground the new velocity is the contact velocity reflected about the up vector
                 - [ ] in general you need to reflect about the surface normal at the point of contact
-    - [ ] right now the ball motion is inaccurate because the balls aren't rolling after they stop bouncing
-        - [ ] the spheres need angular velocity, need to learn how this works
+    - [x] right now the ball motion is inaccurate because the balls aren't rolling after they stop bouncing
+        - [x] the spheres need angular velocity, need to learn how this works
         - [ ] we need to add a quaternion class to accurately represent continuous rotation
         - [ ] we need to represent the friction of a surface as a force or torque
         - [ ] we need to be able to apply a texture to a sphere so that we can tell if it's rotating properly
-        - [ ] we need to accurately check intersection between sphere and box instead of using aabb of sphere
-        - [ ] there needs to be a period where the balls roll but don't bounce
+        - [x] we need to accurately check intersection between sphere and box instead of using aabb of sphere
+                - [ ] generalized box intersection is more complicated
+        - [x] there needs to be a period where the balls roll but don't bounce
   - [ ] could give objects their own gravity field and let other objects orbit them
   - [ ] make motion respect physics equations
   - [ ] implement ability to generate forces other than gravity
@@ -88,6 +89,8 @@
   - [ ] clean up the ui and make the buttons disabled state in sync with each other
   - [ ] the timeline should probably have a row for each item that has keyframes
   - [ ] when you scrub to a time in the timeline, and then you change an object's transform using a manipulator, that should add or update the keyframe at that time for that object, probably
+- [x] add an fps counter
+- [ ] do some profiling, see what is slowest
 
 ## Bugs
 

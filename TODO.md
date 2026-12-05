@@ -58,7 +58,8 @@
         - [x] the spheres need angular velocity, need to learn how this works
         - [ ] we need to add a quaternion class to accurately represent continuous rotation
         - [ ] we need to represent the friction of a surface as a force or torque
-        - [ ] we need to be able to apply a texture to a sphere so that we can tell if it's rotating properly
+        - [x] we need to be able to apply a texture to a sphere so that we can tell if it's rotating properly
+                - [ ] make this actually work properly
         - [x] we need to accurately check intersection between sphere and box instead of using aabb of sphere
                 - [ ] generalized box intersection is more complicated
         - [x] there needs to be a period where the balls roll but don't bounce
@@ -91,6 +92,12 @@
   - [ ] when you scrub to a time in the timeline, and then you change an object's transform using a manipulator, that should add or update the keyframe at that time for that object, probably
 - [x] add an fps counter
 - [ ] do some profiling, see what is slowest
+  - [ ] I suspect we are not efficiently feeding info to the shaders
+    - [ ] see if we should use VBO
+    - [ ] investigate the most optimized approach for shading large amounts of objects
+    - [ ] it seems like we should only need to load a pair of vertex/fragment shaders once
+  - [ ] we are probably doing many unnecessary matrix operations per frame
+    - [ ] we can optimize Mat4.times to do no op if either operand is identity
 
 ## Bugs
 
@@ -98,6 +105,8 @@
 - [ ] need selected object info in the ui to update as objects are moving
 - [x] don't allow objects to bounce forever, giving the appearance of vibration
 - [ ] there are sometimes instances where the camera goes crazy and we lose visibility of the scene
+
+I can reproduce this camera bug every time by after the scene loads, put cursor in top half of viewport, zoom out, then press down left mouse button and move cursor, the camera will fly away and you lose the scene.
 
 
 ## Brainstorming
@@ -147,9 +156,9 @@ When implementing global collision detection between all objects, we cannot do a
 
 I think doing some creative writing would yield some better game ideas than doing anything else.
 
+For mapping a texture onto a sphere, the idea is that you can convert a point on the sphere surphace directly to a texture coordinate. You take a 3d point on the sphere surface, convert it to spherical coordinates, then map theta and phi to u and v.
 
-
-
+For how we can optimize rendering, I think the biggest flaw in the current setup is that I'm making a shader program for each object and doing a lot of duplicate work for each object. It seems to me like the ideal scenario is that you do as little work as possible each frame, for each object. Meaning that you should only 
 
 
 

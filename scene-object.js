@@ -15,16 +15,19 @@ export class SceneObject extends SceneNode {
     #normalBuffer;
     #indexBuffer;
     #shaderProgram;
+    #texture;
 
     constructor(props, gl) {
         super(props);
 
         const {
             material = "phong", // or "line" (for now),
+            texture = "",
         } = props;
 
         this.gl = gl; // store reference because it's needed for drawing
         this.material = material;
+        this.texture = texture;
     }
 
     isSceneObject() {
@@ -78,6 +81,14 @@ export class SceneObject extends SceneNode {
         this.#indexBuffer = this.gl.createBuffer();
         this.gl.bindBuffer(this.gl.ELEMENT_ARRAY_BUFFER, this.#indexBuffer);
         this.gl.bufferData(this.gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(this.indices), this.gl.STATIC_DRAW);
+
+        if (this.texture !== "") {
+            const image = document.getElementById(this.texture);
+            this.#texture = this.gl.createTexture();
+            this.gl.bindTexture(this.gl.TEXTURE_2D, this.#texture);
+            this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, image);
+            this.gl.generateMipmap(this.gl.TEXTURE_2D);
+        }
     }
 
     draw() {
@@ -105,6 +116,12 @@ export class SceneObject extends SceneNode {
         this.gl.useProgram(this.#shaderProgram);
 
         // set uniforms here
+
+        // insert a flag saying if a texture was passed
+        this.gl.uniform1i(
+            this.gl.getUniformLocation(this.#shaderProgram, "u_useTexture"),
+            this.texture === "" ? 0 : 1
+        );
 
         // lights only need to be passed for phong shading
 

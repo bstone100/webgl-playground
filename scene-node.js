@@ -399,7 +399,7 @@ export class SceneNode {
         // when the change in angular velocity gets below a threshold, let's flag that this object has stopped rolling
         if (this.#previousAngularSpeed !== null) {
             let deltaAngularSpeed = Math.abs(currentAngularSpeed - this.#previousAngularSpeed);
-            if (deltaAngularSpeed < .001) {
+            if (deltaAngularSpeed < .0005) {
                 this.#stoppedRolling = true;
                 this.#currentAngularVelocity = new Vec3;
                 if (this.#stoppedBouncing) {

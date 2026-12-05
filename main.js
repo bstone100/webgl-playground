@@ -235,6 +235,11 @@ window.addEventListener("mousemove", event => {
 
             // first find the point of rotation
             // build a ray and then find the intersection between the ray and the xz plane
+
+            // bug: this can totally mess up the camera position if the camera Z basis vector is close to parallel with the xz plane
+            // we need to adjust our strategy
+            // there isn't anything really special about the xz plane here compared the xy and zy planes, except that scenes are usually laid out on the xz plane, so the camera is usually looking at the xz plane, close to the origin
+
             const rotationZ = camera.getLocalRotationMatrix().getRotationZ();
 
             const ray = new Ray({
@@ -247,6 +252,7 @@ window.addEventListener("mousemove", event => {
 
             // now find the hit point
             const hitPoint = ray.at(t);
+            // const hitPoint = new Vec3;
 
             // now use the hitPoint as the origin of rotation
             // that means we need to adjust currentPos by hitPoint before using the spherical functions

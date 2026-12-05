@@ -432,6 +432,16 @@ export class Mat4 {
         }
         return newMat4;
     }
+
+    static get randomRotation() {
+        // make Z randomly then derive X and Y with cross product
+
+        let Z = Vec3.randomUnitVec;
+        let X = Vec3.up.cross(Z).normalize();
+        let Y = Z.cross(X).normalize();
+
+        return new Mat4({X, Y, Z});
+    }
 }
 
 

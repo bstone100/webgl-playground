@@ -1,9 +1,15 @@
 precision mediump float;
 
+varying vec4 v_localPos;
 varying vec4 v_worldPos;
 varying vec4 v_worldNormal;
 
+uniform highp mat4 u_objectWorldTransform;
+
 uniform vec4 u_objectColor;
+
+uniform sampler2D u_texture;
+uniform int u_useTexture; // 1 true 0 false
 
 struct PointLight {
     mat4 worldTransform;
@@ -30,11 +36,54 @@ uniform vec4 u_ambientLightColor;
 
 uniform mat4 u_cameraWorldTransform;
 
+struct Spherical {
+    float radius;
+    float theta;
+    float phi;
+};
+
+Spherical cartesianToSpherical(vec3 cartesian) {
+    Spherical spherical;
+    spherical.radius = length(cartesian);
+    vec3 normalized = normalize(cartesian);
+    spherical.theta = atan(sqrt(1.0 - pow(normalized.y, 2.0)), normalized.y);
+    spherical.phi = atan(normalized.x, normalized.z);
+    return spherical;
+}
+
+vec3 sphericalToCartesian(Spherical spherical) {
+    vec3 cartesian;
+    cartesian.x = sin(spherical.theta) * sin(spherical.phi);
+    cartesian.y = cos(spherical.theta);
+    cartesian.z = sin(spherical.theta) * cos(spherical.phi);
+    return cartesian;
+}
+
+#define PI 3.14159
+
 void main() {
 
     // phong shading
 
-    vec3 totalAmbient = u_objectColor.rgb * u_ambientLightColor.rgb;
+    // get a color out of a texture
+    // for a sphere, we take the world normal, convert it to spherical coordinates, then map phi and theta to u and v
+    // don't actually use the normal, use the world position, but we probably have to shift it back to the origin
+
+    // reverse the translation but keep the rotation
+    // hmm... that didn't have any affect
+    // maybe this approach doesn't make any sense any we need to pass uv coordinates
+
+    // this approach may be completely flawed in the sense that the texture is getting mapped to a position instead of a vertex
+    // I'm going to try passing a_texcoord instead
+
+    // the trick is to use local space normal rather than world space
+    Spherical spherical = cartesianToSpherical(v_localPos.xyz);
+    vec2 uv = vec2(spherical.phi, spherical.theta) / (2.0 * PI);
+    vec4 texColor = texture2D(u_texture, uv);
+
+    vec3 baseColor = u_useTexture == 1 ? texColor.rgb : u_objectColor.rgb;
+
+    vec3 totalAmbient = baseColor * u_ambientLightColor.rgb;
 
     vec3 totalDiffuse = vec3(0.0);
     vec3 totalSpecular = vec3(0.0);
@@ -65,7 +114,7 @@ void main() {
 
         float diffuseFactor = max(dot(surfaceNormal, fragToLight), 0.0);
 
-        vec3 diffuse = u_objectColor.rgb * pointLight.color.rgb * diffuseFactor * attenuation;
+        vec3 diffuse = baseColor * pointLight.color.rgb * diffuseFactor * attenuation;
         totalDiffuse += diffuse;
 
         // now compute specular using halfway vector (blinn shading)
@@ -111,7 +160,7 @@ void main() {
         // and if its in between give us a smooth value between 1 and 0
         float spotLightFactor = 1.0 - smoothstep(spotLight.innerCutoffAngle, spotLight.outerCutoffAngle, lightToFragAngle);
 
-        vec3 diffuse = u_objectColor.rgb * spotLight.color.rgb * diffuseFactor * attenuation * spotLightFactor;
+        vec3 diffuse = baseColor * spotLight.color.rgb * diffuseFactor * attenuation * spotLightFactor;
         totalDiffuse += diffuse;
 
         float specularFactor = max(dot(surfaceNormal, normalize(fragToLight + fragToCamera)), 0.0);

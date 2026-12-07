@@ -82,6 +82,8 @@ export class SceneObject extends SceneNode {
         this.gl.bindBuffer(this.gl.ELEMENT_ARRAY_BUFFER, this.#indexBuffer);
         this.gl.bufferData(this.gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(this.indices), this.gl.STATIC_DRAW);
 
+        // we need to load our textures elsewhere
+        // so I think the idea is that textures and shader programs should be built just once and then maybe set as active during the draw call
         if (this.texture !== "") {
             const image = document.getElementById(this.texture);
             this.#texture = this.gl.createTexture();
@@ -112,6 +114,10 @@ export class SceneObject extends SceneNode {
 
         // this tells the gpu to pull indices from our index buffer
         this.gl.bindBuffer(this.gl.ELEMENT_ARRAY_BUFFER, this.#indexBuffer);
+
+        // I think perhaps we should bind our texture here as well
+        // yup that did the trick
+        this.gl.bindTexture(this.gl.TEXTURE_2D, this.#texture);
 
         this.gl.useProgram(this.#shaderProgram);
 

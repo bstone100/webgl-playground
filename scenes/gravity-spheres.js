@@ -31,9 +31,9 @@ export function buildScene(gl) {
         let angularVelocity = Vec3.randomUnitVec.times(random(2 * Math.PI, 10 * Math.PI)); // angular speed in [2pi, 10pi] radians/sec
 
         // texture bugs:
-        // 1. the texture isn't rotating with the ball, it's staying upright
-        // 2. it looks really bad
-        // 3. the last texture to be created is getting applied to all objects
+        // 1. the texture isn't rotating with the ball, it's staying upright (solved)
+        // 2. it looks really bad: should probably switch to a better way of building a sphere
+        // 3. the last texture to be created is getting applied to all objects (solved)
 
         new Sphere({
             radius,
@@ -45,11 +45,11 @@ export function buildScene(gl) {
             angularVelocity,
             texture: Math.random() < 0.5 ? "basketball" : "tennis",
             parent: sceneRoot,
-            children: [
-                new Axes({
-                    isSelectable: false
-                }, gl)
-            ]
+            // children: [
+            //     new Axes({
+            //         isSelectable: false
+            //     }, gl)
+            // ]
         }, gl);
     }
 

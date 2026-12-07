@@ -65,18 +65,7 @@ void main() {
 
     // phong shading
 
-    // get a color out of a texture
-    // for a sphere, we take the world normal, convert it to spherical coordinates, then map phi and theta to u and v
-    // don't actually use the normal, use the world position, but we probably have to shift it back to the origin
-
-    // reverse the translation but keep the rotation
-    // hmm... that didn't have any affect
-    // maybe this approach doesn't make any sense any we need to pass uv coordinates
-
-    // this approach may be completely flawed in the sense that the texture is getting mapped to a position instead of a vertex
-    // I'm going to try passing a_texcoord instead
-
-    // the trick is to use local space normal rather than world space
+    // grab a texture color if there is one
     Spherical spherical = cartesianToSpherical(v_localPos.xyz);
     vec2 uv = vec2(spherical.phi, spherical.theta) / (2.0 * PI);
     vec4 texColor = texture2D(u_texture, uv);

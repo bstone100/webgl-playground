@@ -59,7 +59,8 @@
         - [ ] we need to add a quaternion class to accurately represent continuous rotation
         - [ ] we need to represent the friction of a surface as a force or torque
         - [x] we need to be able to apply a texture to a sphere so that we can tell if it's rotating properly
-                - [ ] make this actually work properly
+                - [x] make this actually work properly
+                - [ ] change how the sphere vertices are built to a different strategy
         - [x] we need to accurately check intersection between sphere and box instead of using aabb of sphere
                 - [ ] generalized box intersection is more complicated
         - [x] there needs to be a period where the balls roll but don't bounce
@@ -68,6 +69,9 @@
   - [ ] implement ability to generate forces other than gravity
   - [ ] make motion respect all forces acting on object
   - [ ] make spheres be able to bounce, depending on their bounciness/elasticity/whatever
+  - [ ] we gotta get some shadows going on our spheres
+  - [ ] allow spheres to be rendered as a wireframe
+  - [ ] add walls for spheres to bounce off of
 - [ ] be able to define a boundary volume in which the camera is allowed to travel
 - [ ] add 3D manipulators for moving, rotating, scaling objects
   - [ ] for moving, the object usually gets coordinate axes positioned on its aabb

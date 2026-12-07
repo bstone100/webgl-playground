@@ -5,30 +5,38 @@ import {Mat4} from "../math/mat4.js";
 import {Color} from "../math/color.js";
 import {Vec3} from "../math/vec3.js";
 import {Axes} from "../composite-meshes/axes.js";
+import {Camera} from "../camera.js";
 
 export function buildScene(gl) {
     const sceneRoot = new SceneRoot({
         gridVisible: false,
-        groundVisible: true
+        groundVisible: true,
+        wallsVisible: true
     }, gl);
+
+    let cameraPos = new Vec3({x: 4, y: 12, z: 4});
+    sceneRoot.addChild(new Camera({
+        translationMatrix: Mat4.translate(cameraPos),
+        rotationMatrix: new Mat4({lookAt: new Vec3, from: cameraPos})
+    }));
 
     for (let i = 0; i < 10; i++) {
         // make a sphere at a random positive height, with a random radius
         // don't add any animation, we're going to apply gravity to them and make them bounce
         // spread them out on the xz plane
         const radius = random(0.1, 0.75);
-        const yPos = random(radius + 0.5, 5);
+        const yPos = random(radius + 2, 7);
         const xPos = random(-5 + radius, 5 - radius);
         const zPos = random(-5 + radius, 5 - radius);
 
         // okay my logic works, let's now make linear and angular velo random
 
         // make each sphere start with a linear velocity
-        let linearVelocity = Vec3.randomUnitVec.times(random(5, 10)); // linear speed in [5, 10] units/sec
+        let linearVelocity = Vec3.randomUnitVec.times(random(10, 15)); // linear speed in [5, 10] units/sec
 
         // let's give the spheres some initial rotational velocity
         // these are in radians per second, per axis
-        let angularVelocity = Vec3.randomUnitVec.times(random(2 * Math.PI, 10 * Math.PI)); // angular speed in [2pi, 10pi] radians/sec
+        let angularVelocity = Vec3.randomUnitVec.times(random(5 * Math.PI, 15 * Math.PI)); // angular speed in [2pi, 10pi] radians/sec
 
         // texture bugs:
         // 1. the texture isn't rotating with the ball, it's staying upright (solved)

@@ -10,12 +10,14 @@ import {SpotLight} from "./lights/spot-light.js";
 import {AmbientLight} from "./lights/ambient-light.js";
 import {clamp} from "./math/utils.js";
 import {Box} from "./meshes/box.js";
+import {Walls} from "./composite-meshes/walls.js";
 
 export class SceneRoot extends SceneNode {
     #activeCamera = null;
     #grid = null;
     #axes = null;
     #ground = null;
+    #walls = null;
     #startTime = null; // time at the start of the game
     #previousTime = null; // time of previous frame
     #currentTime = null; // time of current frame
@@ -32,11 +34,13 @@ export class SceneRoot extends SceneNode {
             gridVisible = true,
             axesVisible = true,
             groundVisible = false,
+            wallsVisible = false
         } = props;
 
         this.gridVisible = gridVisible;
         this.axesVisible = axesVisible;
         this.groundVisible = groundVisible;
+        this.wallsVisible = wallsVisible;
 
         this.gl = gl;
 
@@ -48,6 +52,9 @@ export class SceneRoot extends SceneNode {
         }
         if (this.groundVisible) {
             this.showGround();
+        }
+        if (this.wallsVisible) {
+            this.showWalls();
         }
     }
 
@@ -203,11 +210,13 @@ export class SceneRoot extends SceneNode {
             }, this.gl);
         }
         this.#grid.show();
+        this.gridVisible = true;
     }
 
     hideGrid() {
         if (!this.#grid) return;
         this.#grid.hide();
+        this.gridVisible = false;
     }
 
     showAxes() {
@@ -218,11 +227,13 @@ export class SceneRoot extends SceneNode {
             }, this.gl);
         }
         this.#axes.show();
+        this.axesVisible = true;
     }
 
     hideAxes() {
         if (!this.#axes) return;
         this.#axes.hide();
+        this.axesVisibles = false;
     }
 
     // this is a default, optional ground
@@ -231,9 +242,10 @@ export class SceneRoot extends SceneNode {
         if (!this.#ground) {
             const height = 0.1;
             const yPos = -height / 2;
+            const size = 10;
             this.#ground = new Box({
-                width: 20,
-                depth: 20,
+                width: size,
+                depth: size,
                 height,
                 translationMatrix: Mat4.translate({y: yPos}),
                 isSelectable: false,
@@ -242,14 +254,45 @@ export class SceneRoot extends SceneNode {
             }, this.gl);
         }
         this.#ground.show();
+        this.groundVisible = true;
     }
 
     hideGround() {
+        if (!this.#ground) return;
         this.#ground.hide();
+        this.groundVisible = false;
     }
 
     getGround() {
         return this.#ground;
+    }
+
+    showWalls() {
+        if (!this.#walls) {
+            const size = 10;
+            this.#walls = new Walls({
+                wallThickness: 0.1,
+                roomWidth: size,
+                roomHeight: size,
+                roomDepth: size,
+                translationMatrix: Mat4.translate({y: size / 2}),
+                color: Color.white,
+                isSelectable: false,
+                parent: this
+            }, this.gl);
+        }
+        this.#walls.show();
+        this.wallsVisible = true;
+    }
+
+    hideWalls() {
+        if (!this.#walls) return;
+        this.#walls.hide();
+        this.wallsVisible = false;
+    }
+
+    getWalls() {
+        return this.#walls;
     }
 }
 

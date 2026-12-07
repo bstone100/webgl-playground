@@ -464,6 +464,10 @@ export class SceneNode {
                 // but we don't need to generalize yet, we are only dealing with the up vector surface normal
                 // so we know how x and z rotational velo affect z and x linear velocity, and we know that y rotational velo doesn't affect linear velo here
 
+                // I have an idea for how to generalize this
+                // we could always do the math with the assumption that the contact plane is flat (surface normal 0,1,0)
+                // which means that we would need to simply put the projectile into the plane's local space
+
                 // let's apply this and then experiment with the degree
 
                 // we should apply our changes after reflecting

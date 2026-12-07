@@ -185,6 +185,10 @@ export class SceneNode {
         return null;
     }
 
+    intersectPlane() {
+        return null;
+    }
+
     getSubtreeAABB() {
         // find min and max of this object's aabb and the bounding aabb of each child
 
@@ -416,74 +420,104 @@ export class SceneNode {
 
         if (this.#stoppedBouncing && this.#stoppedRolling) return;
 
-        const ground = this.getSceneRoot().getGround();
-        // if there is no ground, objects will fall forever
-        if (ground) {
+        // I am going to generalize the following code for any flat surface by first transforming the projectile into the surface's coordinate system
+        // in which we can assume that the surface normal is 0, 1, 0
+        // what are the various inputs to the function we are going to make?
+        // we need to reflect the projectile's linear velocity about the surface normal
+        // that means we will need to map the linear velocity to surface space
+        // and we also need to map the angular velocity to surface space which might be more confusing, I'm not sure if that's a straightforward mapping
+        // I think it's a straightforward mapping, just treat it as a vector
+        // okay this shouldn't be too hard
+        // now where to put that code
+        // let's just do it right here
+
+        // now we need to check collision against the ground and 4 walls
+        // don't try to optimize this yet
+        // get the logic right then optimize, should be easy to optimize with an easy geographic test
+
+        // okay call intersectPlane for the 4 walls and the ground
+        // what do we do if this object intersects multiple planes?
+        // I don't know yet, let's wait until we see that in action
+
+        // okay let's see if this works
+        // haha okay total failure
+        // balls start tweaking when they hit a wall
+        // linear velo going way too fast
+        // it looks like objects are all flying back to the origin really fast
+        // let's use 1 ball and slow it down
+
+        for (const plane of [...this.getSceneRoot().getWalls().walls(), this.getSceneRoot().getGround()]) {
             const {
                 intersects,
-                yPos
-            } = this.intersectGround(ground);
+                newLinearVelocity,
+                newPos
+            } = this.intersectPlane(plane);
 
             if (intersects) {
 
-                const contactSpeed = this.#currentLinearVelocity.length();
+                // const contactSpeed = this.#currentLinearVelocity.length();
+                //
+                // // prevent an infinite vibration by detecting that the object's speed curve has flattened
+                // if (this.#previousContactSpeed !== null) {
+                //     if (contactSpeed > this.#previousContactSpeed) {
+                //         // declare that this object is at rest
+                //         // let's be more precise here
+                //         // let's have the flag say be "stopped bouncing", and only set the linear velocity y part to 0
+                //         this.#stoppedBouncing = true;
+                //         this.#currentLinearVelocity.y = 0;
+                //     }
+                // }
+                //
+                // this.#previousContactSpeed = contactSpeed;
 
-                // prevent an infinite vibration by detecting that the object's speed curve has flattened
-                if (this.#previousContactSpeed !== null) {
-                    if (contactSpeed > this.#previousContactSpeed) {
-                        // declare that this object is at rest
-                        // let's be more precise here
-                        // let's have the flag say be "stopped bouncing", and only set the linear velocity y part to 0
-                        this.#stoppedBouncing = true;
-                        this.#currentLinearVelocity.y = 0;
-                    }
-                }
+                // set velo and pos, they are in local space
+                this.#currentLinearVelocity = newLinearVelocity;
+                this.#currentTranslationMatrix.setTranslation(newPos);
 
-                this.#previousContactSpeed = contactSpeed;
-
-                // we need to reflect the velocity vector instead of just flipping it
-                // reflect about the surface normal, which for now is just pointing up since the ground has no rotation
-                this.#currentLinearVelocity = Vec3.reflect(this.#currentLinearVelocity, Vec3.up);
-
-                // we need to now figure out how does angular velocity at contact affect linear velocity after the bounce
-                // the following applies for a bounce off surface normal (0, 1, 0)
-                // +x rot = +z linear
-                // -x rot = -z linear
-                // +z rot = -x linear
-                // -z rot = +x linear
-                // on a floor surface, y rotational velo has no impact on linear velo
-                // but on a wall surface with surface normal (-1, 0, 0):
-                // +y rot = +z linear
-                // -y rot = -z linear
-                // +z rot = -y linear
-                // -z rot = +y linear
-                // x rotation would have no impact on linear velo
-
-                // okay I am starting to see a pattern
-                // I'm not sure how this generalizes
-                // but we don't need to generalize yet, we are only dealing with the up vector surface normal
-                // so we know how x and z rotational velo affect z and x linear velocity, and we know that y rotational velo doesn't affect linear velo here
-
-                // I have an idea for how to generalize this
-                // we could always do the math with the assumption that the contact plane is flat (surface normal 0,1,0)
-                // which means that we would need to simply put the projectile into the plane's local space
-
-                // let's apply this and then experiment with the degree
-
-                // we should apply our changes after reflecting
-                // how should we map radians to linear units
-                // we could say that +2pi rad/sec about x axis (1 rotation/sec) adds +1 world unit / sec to linear velocity z
-                // so do rad/2pi
-
-                let xRotToZLinear = this.#currentAngularVelocity.x / (2 * Math.PI);
-                let zRotToXLinear = -this.#currentAngularVelocity.z / (2 * Math.PI)
-
-                this.#currentLinearVelocity.x += zRotToXLinear;
-                this.#currentLinearVelocity.z += xRotToZLinear;
-
-                this.#currentTranslationMatrix.setTranslation({y: yPos});
+                // gonna break the loop for now if we intersect, this may not be the right behavior
+                break;
             }
         }
+
+
+        // const ground = this.getSceneRoot().getGround();
+        // if there is no ground, objects will fall forever
+        // if (ground) {
+        //     const {
+        //         intersects,
+        //         yPos
+        //     } = this.intersectGround(ground);
+        //
+        //     if (intersects) {
+        //
+        //         const contactSpeed = this.#currentLinearVelocity.length();
+        //
+        //         // prevent an infinite vibration by detecting that the object's speed curve has flattened
+        //         if (this.#previousContactSpeed !== null) {
+        //             if (contactSpeed > this.#previousContactSpeed) {
+        //                 // declare that this object is at rest
+        //                 // let's be more precise here
+        //                 // let's have the flag say be "stopped bouncing", and only set the linear velocity y part to 0
+        //                 this.#stoppedBouncing = true;
+        //                 this.#currentLinearVelocity.y = 0;
+        //             }
+        //         }
+        //
+        //         this.#previousContactSpeed = contactSpeed;
+        //
+        //         // reflect about the surface normal, which for now is just pointing up since the ground has no rotation
+        //         this.#currentLinearVelocity = Vec3.reflect(this.#currentLinearVelocity, Vec3.up);
+        //
+        //         // we could say that +2pi rad/sec about x axis (1 rotation/sec) adds +1 world unit / sec to linear velocity z
+        //         let xRotToZLinear = this.#currentAngularVelocity.x / (2 * Math.PI);
+        //         let zRotToXLinear = -this.#currentAngularVelocity.z / (2 * Math.PI);
+        //
+        //         this.#currentLinearVelocity.x += zRotToXLinear;
+        //         this.#currentLinearVelocity.z += xRotToZLinear;
+        //
+        //         this.#currentTranslationMatrix.setTranslation({y: yPos});
+        //     }
+        // }
     }
 
     // can we perform keyframe animation given just a delta time?
@@ -675,6 +709,14 @@ export class SceneNode {
     setInitialRotationMatrix(mat4) {
         this.rotationMatrix = mat4;
         this.#currentRotationMatrix = Mat4.copy(mat4);
+    }
+
+    getLinearVelocity() {
+        return this.#currentLinearVelocity;
+    }
+
+    getAngularVelocity() {
+        return this.#currentAngularVelocity;
     }
 }
 

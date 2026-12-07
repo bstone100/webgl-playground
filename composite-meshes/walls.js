@@ -85,6 +85,10 @@ export class Walls extends SceneNode {
 
         this.setColor(color);
     }
+
+    walls() {
+        return [this.#front, this.#back, this.#right, this.#left];
+    }
 }
 
 

@@ -32,11 +32,18 @@ export function buildScene(gl) {
         // okay my logic works, let's now make linear and angular velo random
 
         // make each sphere start with a linear velocity
-        let linearVelocity = Vec3.randomUnitVec.times(random(10, 15)); // linear speed in [5, 10] units/sec
+        const linearVelocity = Vec3.randomUnitVec.times(random(10, 15)); // linear speed in [5, 10] units/sec
+        // const linearVelocity = new Vec3({x: xPos, y: yPos, z: zPos}).negate();
 
         // let's give the spheres some initial rotational velocity
         // these are in radians per second, per axis
-        let angularVelocity = Vec3.randomUnitVec.times(random(5 * Math.PI, 15 * Math.PI)); // angular speed in [2pi, 10pi] radians/sec
+        const angularVelocity = Vec3.randomUnitVec.times(random(5 * Math.PI, 15 * Math.PI)); // angular speed in [2pi, 10pi] radians/sec
+
+        // let's try a controlled linear and angular velo to see if the wall behavior is correct
+        // if we spin the ball about the y axis counterclockwise and shoot it at the right wall, it should bounce right, given you were looking at the right wall from the world origin
+        // yeah we have the correct behavior
+        // const linearVelocity = new Vec3({x: 15});
+        // const angularVelocity = new Vec3({y: 15 * Math.PI});
 
         // texture bugs:
         // 1. the texture isn't rotating with the ball, it's staying upright (solved)

@@ -61,6 +61,7 @@
         - [x] we need to be able to apply a texture to a sphere so that we can tell if it's rotating properly
                 - [x] make this actually work properly
                 - [ ] change how the sphere vertices are built to a different strategy
+                - [ ] need normal maps as well
         - [x] we need to accurately check intersection between sphere and box instead of using aabb of sphere
                 - [ ] generalized box intersection is more complicated
         - [x] there needs to be a period where the balls roll but don't bounce
@@ -109,6 +110,7 @@
 - [ ] need selected object info in the ui to update as objects are moving
 - [x] don't allow objects to bounce forever, giving the appearance of vibration
 - [ ] there are sometimes instances where the camera goes crazy and we lose visibility of the scene
+- [ ] issue with phong shader, I'm seeing some light on surfaces that should be receiving none
 
 I can reproduce this camera bug every time by after the scene loads, put cursor in top half of viewport, zoom out, then press down left mouse button and move cursor, the camera will fly away and you lose the scene.
 
@@ -152,6 +154,9 @@ Don't compare yourself to other programmers.
 
 You don't need to worry about web technology becoming obsolete. It won't because the web cannot be shut down, and the web protocols cannot be changed. There are over 1 billion web servers distributed around the world. They all use TCP/IP and HTTP to serve HTML, CSS, and JavaScript. You can't make changes to 1 billion web servers. This applies to other technologies that web servers rely on, including C and C++, which the web server operating systems are written in.
 
+Time heals all.
+
+
 ## Notes
 
 Damn I didn't realize how much code was in the agario client, no wonder the website is so slow. I see one file with over 100k lines of javascript. This is the first time I've ever actually looked at the agario source code. I see they user shaders which is what I was wondering. It looks like a pretty complicated, maybe convoluted client code, for a game that is very simple. This is surprising to me, but it does explain why the performance is so bad. The performance got progressively worse over time. But anyways, they must use shaders for rendering the physics effects of cells overlapping with each other and swallowing each other.
@@ -164,7 +169,7 @@ For mapping a texture onto a sphere, the idea is that you can convert a point on
 
 For how we can optimize rendering, I think the biggest flaw in the current setup is that I'm making a shader program for each object and doing a lot of duplicate work for each object. It seems to me like the ideal scenario is that you do as little work as possible each frame, for each object. Meaning that you should only 
 
-
+Idea: if we used a high resolution skybox image, we could stream in parts of the image separately, meaning we could stream in the faces of the cube map that the camera is facing before we stream in the ones behind the camera.
 
 
 

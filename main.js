@@ -284,7 +284,6 @@ window.addEventListener("mousemove", event => {
 
             camera.setLocalTranslation(newPosWorld);
 
-            console.log(newPosWorld);
 
             // we also need to update the rotation matrix so that the camera is still pointing at the origin
             camera.setLocalRotationMatrix(new Mat4({

@@ -242,7 +242,7 @@ export class SceneRoot extends SceneNode {
         if (!this.#ground) {
             const height = 0.1;
             const yPos = -height / 2;
-            const size = 10;
+            const size = 20;
             this.#ground = new Box({
                 width: size,
                 depth: size,
@@ -269,7 +269,7 @@ export class SceneRoot extends SceneNode {
 
     showWalls() {
         if (!this.#walls) {
-            const size = 10;
+            const size = 20;
             this.#walls = new Walls({
                 wallThickness: 0.1,
                 roomWidth: size,

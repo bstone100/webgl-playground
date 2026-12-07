@@ -139,44 +139,8 @@ export class Sphere extends SceneObject {
         if (!intersects) {
             return {intersects};
         }
-        // only proceed if intersects is true
 
-        // okay we know it intersects, now let's reflect the sphere's linear velocity about the surface normal
-        // need to put the linear velocity into plane space
-        // I didn't think about what space the linear velo that I declared was in, but it was definitely local space
-        // so we would presumably need to first put linear velo into world space before we can put it into plane space
-        // linear velo is a vector where magnitude and direction matter
-        // I guess it makes sense that scale would affect velo, but we should probably make that a setting
-        // put both linear and angular velocity into plane space
-
-        // I see I made an error, the linear velocity we declared is relative to world space not local space
-        // so it is detrimental to multiply it by this object's rotation
-        // we still need to multiply it by the inverse of the plane's rotation
-        // note: I'm confident its not in local space, but it could be in parent space not world space
-
-        // now let's think about if the above applies to angular velocity as well
-        //
-
-        let linearVelocity = this.getLinearVelocity();
-        linearVelocity = worldToPlane.times(linearVelocity);
-        // let linearVelocity = worldToPlane.times(this.getLinearVelocityWorld());
-        // this is the last question mark
-        // it may be totally wrong to do raw matrix math on angles
-        // yeah I'm pretty sure this is causing nonsense in some scenarios
-        // but let's think
-        // so I think the behavior is correct on the first bounce
-        // why would this be right on the first bounce but cause undue acceleration on other bounces
-        // first of all: there is no issue with doing matrix math on a vector of angles
-        // rotating the vector won't change the magnitude (speed) of the rotation, unless there was a scale in the matrix
-        // it just redistributes the same speed to different axes of rotation
-        // now, is it correct to pre multiply by this sphere's transform?
-        // when we integrate, angular speed should only decrease, right now
-        // so I don't see a reason why it would speed up
-        // okay I don't think angular velo is speeding up, it's that linear velo is speeding up when it hits a wall for some reason
-        // let's test using angular velo local instead, see if that fixes it
-        // yeah that did the trick, okay, we learned something
-        // no that didn't fix everything, objects are still getting pulled to the walls near the end for some reason
-        // const angularVelocity = worldToPlane.times(this.getAngularVelocityWorld());
+        let linearVelocity = worldToPlane.times(this.getLinearVelocity());
         const angularVelocity = worldToPlane.times(this.getAngularVelocity());
 
         // now reflect linear velo about surface normal
@@ -193,24 +157,10 @@ export class Sphere extends SceneObject {
 
         // now need to put these values back into world or sphere local space
         // namely linear velocity and position, those are the only values that get changed potentially
-        // let's put these back to local space: pointSphere = sphereWorldMat.inverse * planeWorldMat * pointPlane
-        const worldToSphere = this.getWorldTransform().toInverse();
+        // note: it's not accurate to put our objects back into world space, we need to actually put them into parent space, but this works for now since this object is at the top level
         const planeToWorld = plane.getWorldTransform();
-        const planeToSphere = worldToSphere.times(planeToWorld);
-        // linearVelocity = planeToSphere.times(linearVelocity);
         linearVelocity = planeToWorld.times(linearVelocity);
-        // spherePos = planeToSphere.times(spherePos);
-        // let's think more logically about what spherePos really is
-        // we really never need to apply rotation to it since its in the center of the sphere
-        // let's put it back to world space
         spherePos = planeToWorld.times(spherePos);
-        // now can we simply translate spherePos to put it back to local space, and then finally set the local space translation?
-        // let's try
-        // hold on, what do we mean by local space, I think we're confusing local space and parent space
-        // if this object's parent is the scene root, then world space = what I've been meaning when I say local space
-        // and this object's parent is the scene root, so yeah
-        // so it's really parent space that we're talking about
-        // we had to specifically use plane space, but we haven't been using sphere space, we've been using sphere parent space
 
         // now return our results, let the caller apply the values
         return {

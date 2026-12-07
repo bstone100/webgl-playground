@@ -349,7 +349,7 @@ export class SceneNode {
         p = p.plus(v.times(t)).plus(a.times(t * t));
 
         // then update v: v' = vd^t + at
-        v = v.times(Math.pow(.4, t)).plus(a.times(t));
+        v = v.times(Math.pow(.55, t)).plus(a.times(t));
 
         this.#currentLinearVelocity = v;
         this.#currentTranslationMatrix.setTranslation(p);
@@ -395,7 +395,7 @@ export class SceneNode {
         // let's apply some dampening to angular velocity here
         // need to reduce rotVelo by d
         // v' = vd^t
-        rotVelo = rotVelo.times(Math.pow(.7, t));
+        rotVelo = rotVelo.times(Math.pow(.9, t));
         this.#currentAngularVelocity = rotVelo;
 
         const currentAngularSpeed = rotVelo.length();
@@ -470,9 +470,19 @@ export class SceneNode {
                 //
                 // this.#previousContactSpeed = contactSpeed;
 
+
                 // set velo and pos, they are in local space
                 this.#currentLinearVelocity = newLinearVelocity;
                 this.#currentTranslationMatrix.setTranslation(newPos);
+
+
+                // I'm going to deduct some rotational velocity from our ball when it hits something because I think that's what happens in real life
+                // one problem with this strategy is that this dampening accelerates near the end because the bounce frequency increases at the end
+                // we could apply some curve to this dampening to prevent that, based on the speed or height
+                this.#currentAngularVelocity = this.#currentAngularVelocity.times(0.75);
+                // let's also deduct a bit from linear velo
+                this.#currentLinearVelocity = this.#currentLinearVelocity.times(0.95);
+
 
                 // gonna break the loop for now if we intersect, this may not be the right behavior
                 break;

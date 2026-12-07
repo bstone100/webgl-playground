@@ -13,11 +13,7 @@ export class SceneNode {
     #currentRotationMatrix = null;
     #currentScaleMatrix = null;
     #currentLinearVelocity = null;
-    #previousContactSpeed = null;
-    #stoppedBouncing = false; // this could be a public property if you wanted an object to start at rest
     #currentAngularVelocity = null;
-    #previousAngularSpeed = null;
-    #stoppedRolling = false;
 
     constructor(props = {}) {
         const {
@@ -88,11 +84,7 @@ export class SceneNode {
         this.#currentRotationMatrix = Mat4.copy(this.rotationMatrix);
         this.#currentScaleMatrix = Mat4.copy(this.scaleMatrix);
         this.#currentLinearVelocity = new Vec3(this.linearVelocity);
-        this.#previousContactSpeed = null;
-        this.#stoppedBouncing = false;
         this.#currentAngularVelocity = new Vec3(this.angularVelocity);
-        this.#previousAngularSpeed = null;
-        this.#stoppedRolling = false;
 
         for (const child of this.children) {
             child.resetMotionVariables();
@@ -309,24 +301,9 @@ export class SceneNode {
     // likewise we should move forward in the animation for all nodes before drawing
     // void function, update current transform or don't
     integrateForward() {
-        // okay we need to calculate this object's acceleration given the forces acting on it and its mass
-
-        // then update this object's current position and velocity
-        // position is stored in this.#currentTranslationMatrix
-        // velocity is a vec3 that we need to store in this node in addition to an initial velocity
-        // there is also rotation and rotational velocity, which is probably radians per second per axis, so another vec3
-        // rotation stored in this.#currentRotationMatrix
-        // although it seems like if there is an angular velocity vec3, then it would be easier to update rotation using a quaternion
-        // consider making a quaternion class and storing rotation as a quaternion
-        // should there be a scale velocity, maybe for like a balloon or explosion, but we don't need that yet
-
-        // let's first calculate acceleration
-        // well there is just gravity for now so we know it
-        // is there such thing as rotational acceleration? maybe that's torque
+        // we need to calculate this object's acceleration given the forces acting on it and its mass
 
         if (!this.isResponsiveToPhysics) return;
-
-        // if (this.#stoppedBouncing) return;
 
         const deltaTimeMs = this.getSceneRoot().getDeltaTime();
 
@@ -334,43 +311,20 @@ export class SceneNode {
 
         let p = this.#currentTranslationMatrix.getTranslation();
         let v = this.#currentLinearVelocity;
-        // const a = new Vec3({x: 0, y: -10, z: 0}); // in world units per second
-        const a = new Vec3({x: 0, y: this.#stoppedBouncing ? 0 : -10, z: 0});
+        const a = new Vec3({x: 0, y: -10, z: 0}); // in world units per second
         const t = deltaTimeMs / 1000; // seconds
-
-        // I think there should be a separate dampening constant for linear and angular velocity
-        // I think dampening is supposed to represent both air resistance and surface friction
-        // linear velocity is affected I think more by air resistance than surface friction
-        // whereas I think rotational velocity is more affected by surface friction than air resistance
-        // but I think dampening itself is a just a poor approximation of real physics
-        // let d = 0.5; // proportion of velocity retained per second
 
         // update p first: p' = p + vt + at^2
         p = p.plus(v.times(t)).plus(a.times(t * t));
 
         // then update v: v' = vd^t + at
-        v = v.times(Math.pow(.55, t)).plus(a.times(t));
+        const linearDampening = 0.55;
+        v = v.times(Math.pow(linearDampening, t)).plus(a.times(t));
 
         this.#currentLinearVelocity = v;
         this.#currentTranslationMatrix.setTranslation(p);
 
-        // we need to also update the rotation of this object based on its angular velocity
-        // we also need to update the angular velocity based on the forces (torque?) being applied to the object right now
-        // I know that a ball rolling on a surface will come to a stop eventually because of friction from the ground
-        // this is a force, I guess it must be acting as a torque in this manner
-
-        // now let's update the current rotation of this object
-        // without a quaternion, we need to do a matrix multiplication for each axes
-        // we are treating a rotation matrix R as being made from rotation matrices Z * Y * X
-        // so the new rotation would be delta Z * delta Y * delta X * R
-
-        // what is delta z?
-        // well angular velocity is stored as radians / second, delta time is a fraction of a second, so delta angle is angular z * delta time
-        // R = R + vt, where R is rotation and v is a vec3 of angular velocity
-
-        // we can skip this for axes with 0 rotational velo
-
-        // I want to also apply dampening to rotational velocity so it slows down
+        // update the rotation of this object using its angular velocity
 
         let rot = this.#currentRotationMatrix;
         let rotVelo = this.#currentAngularVelocity;
@@ -395,56 +349,13 @@ export class SceneNode {
         // let's apply some dampening to angular velocity here
         // need to reduce rotVelo by d
         // v' = vd^t
-        rotVelo = rotVelo.times(Math.pow(.9, t));
+        const angularDampening = 0.9;
+        rotVelo = rotVelo.times(Math.pow(angularDampening, t));
         this.#currentAngularVelocity = rotVelo;
-
-        const currentAngularSpeed = rotVelo.length();
-
-        // when the change in angular velocity gets below a threshold, let's flag that this object has stopped rolling
-        if (this.#previousAngularSpeed !== null) {
-            let deltaAngularSpeed = Math.abs(currentAngularSpeed - this.#previousAngularSpeed);
-            if (deltaAngularSpeed < .0005) {
-                this.#stoppedRolling = true;
-                this.#currentAngularVelocity = new Vec3;
-                if (this.#stoppedBouncing) {
-                    this.#currentLinearVelocity = new Vec3;
-                }
-            }
-        }
-
-        this.#previousAngularSpeed = currentAngularSpeed;
     }
 
     detectCollisions() {
         if (!this.isResponsiveToPhysics) return;
-
-        if (this.#stoppedBouncing && this.#stoppedRolling) return;
-
-        // I am going to generalize the following code for any flat surface by first transforming the projectile into the surface's coordinate system
-        // in which we can assume that the surface normal is 0, 1, 0
-        // what are the various inputs to the function we are going to make?
-        // we need to reflect the projectile's linear velocity about the surface normal
-        // that means we will need to map the linear velocity to surface space
-        // and we also need to map the angular velocity to surface space which might be more confusing, I'm not sure if that's a straightforward mapping
-        // I think it's a straightforward mapping, just treat it as a vector
-        // okay this shouldn't be too hard
-        // now where to put that code
-        // let's just do it right here
-
-        // now we need to check collision against the ground and 4 walls
-        // don't try to optimize this yet
-        // get the logic right then optimize, should be easy to optimize with an easy geographic test
-
-        // okay call intersectPlane for the 4 walls and the ground
-        // what do we do if this object intersects multiple planes?
-        // I don't know yet, let's wait until we see that in action
-
-        // okay let's see if this works
-        // haha okay total failure
-        // balls start tweaking when they hit a wall
-        // linear velo going way too fast
-        // it looks like objects are all flying back to the origin really fast
-        // let's use 1 ball and slow it down
 
         for (const plane of [...this.getSceneRoot().getWalls().walls(), this.getSceneRoot().getGround()]) {
             const {
@@ -454,80 +365,25 @@ export class SceneNode {
             } = this.intersectPlane(plane);
 
             if (intersects) {
-
-                // const contactSpeed = this.#currentLinearVelocity.length();
-                //
-                // // prevent an infinite vibration by detecting that the object's speed curve has flattened
-                // if (this.#previousContactSpeed !== null) {
-                //     if (contactSpeed > this.#previousContactSpeed) {
-                //         // declare that this object is at rest
-                //         // let's be more precise here
-                //         // let's have the flag say be "stopped bouncing", and only set the linear velocity y part to 0
-                //         this.#stoppedBouncing = true;
-                //         this.#currentLinearVelocity.y = 0;
-                //     }
-                // }
-                //
-                // this.#previousContactSpeed = contactSpeed;
-
-
                 // set velo and pos, they are in local space
                 this.#currentLinearVelocity = newLinearVelocity;
                 this.#currentTranslationMatrix.setTranslation(newPos);
 
-
                 // I'm going to deduct some rotational velocity from our ball when it hits something because I think that's what happens in real life
                 // one problem with this strategy is that this dampening accelerates near the end because the bounce frequency increases at the end
                 // we could apply some curve to this dampening to prevent that, based on the speed or height
+                // we could also here reduce the dampening value applied during integration instead of directly deducting from velo here
+                // that might give better results
+                // we also ought to detect when vertical bouncing stops
+                // if vertical bouncing has stopped then we shouldn't test intersection against the ground
                 this.#currentAngularVelocity = this.#currentAngularVelocity.times(0.75);
                 // let's also deduct a bit from linear velo
                 this.#currentLinearVelocity = this.#currentLinearVelocity.times(0.95);
-
 
                 // gonna break the loop for now if we intersect, this may not be the right behavior
                 break;
             }
         }
-
-
-        // const ground = this.getSceneRoot().getGround();
-        // if there is no ground, objects will fall forever
-        // if (ground) {
-        //     const {
-        //         intersects,
-        //         yPos
-        //     } = this.intersectGround(ground);
-        //
-        //     if (intersects) {
-        //
-        //         const contactSpeed = this.#currentLinearVelocity.length();
-        //
-        //         // prevent an infinite vibration by detecting that the object's speed curve has flattened
-        //         if (this.#previousContactSpeed !== null) {
-        //             if (contactSpeed > this.#previousContactSpeed) {
-        //                 // declare that this object is at rest
-        //                 // let's be more precise here
-        //                 // let's have the flag say be "stopped bouncing", and only set the linear velocity y part to 0
-        //                 this.#stoppedBouncing = true;
-        //                 this.#currentLinearVelocity.y = 0;
-        //             }
-        //         }
-        //
-        //         this.#previousContactSpeed = contactSpeed;
-        //
-        //         // reflect about the surface normal, which for now is just pointing up since the ground has no rotation
-        //         this.#currentLinearVelocity = Vec3.reflect(this.#currentLinearVelocity, Vec3.up);
-        //
-        //         // we could say that +2pi rad/sec about x axis (1 rotation/sec) adds +1 world unit / sec to linear velocity z
-        //         let xRotToZLinear = this.#currentAngularVelocity.x / (2 * Math.PI);
-        //         let zRotToXLinear = -this.#currentAngularVelocity.z / (2 * Math.PI);
-        //
-        //         this.#currentLinearVelocity.x += zRotToXLinear;
-        //         this.#currentLinearVelocity.z += xRotToZLinear;
-        //
-        //         this.#currentTranslationMatrix.setTranslation({y: yPos});
-        //     }
-        // }
     }
 
     // can we perform keyframe animation given just a delta time?

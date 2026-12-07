@@ -51,9 +51,9 @@
     - [x] make the balls bounce
     - [ ] make the balls bounce off of each other
         - [x] objects need a starting velocity pointing in some direction
-        - [ ] objects need to bounce in the correct direction
+        - [x] objects need to bounce in the correct direction
                 - [x] off of a flat ground the new velocity is the contact velocity reflected about the up vector
-                - [ ] in general you need to reflect about the surface normal at the point of contact
+                - [x] in general you need to reflect about the surface normal at the point of contact
     - [x] right now the ball motion is inaccurate because the balls aren't rolling after they stop bouncing
         - [x] the spheres need angular velocity, need to learn how this works
         - [ ] we need to add a quaternion class to accurately represent continuous rotation
@@ -72,7 +72,7 @@
   - [ ] make spheres be able to bounce, depending on their bounciness/elasticity/whatever
   - [ ] we gotta get some shadows going on our spheres
   - [ ] allow spheres to be rendered as a wireframe
-  - [ ] add walls for spheres to bounce off of
+  - [x] add walls for spheres to bounce off of
 - [ ] be able to define a boundary volume in which the camera is allowed to travel
 - [ ] add 3D manipulators for moving, rotating, scaling objects
   - [ ] for moving, the object usually gets coordinate axes positioned on its aabb

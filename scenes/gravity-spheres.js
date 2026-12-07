@@ -20,7 +20,7 @@ export function buildScene(gl) {
         rotationMatrix: new Mat4({lookAt: new Vec3, from: cameraPos})
     }));
 
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 20; i++) {
         // make a sphere at a random positive height, with a random radius
         // don't add any animation, we're going to apply gravity to them and make them bounce
         // spread them out on the xz plane
@@ -67,6 +67,8 @@ export function buildScene(gl) {
             isResponsiveToPhysics: true,
             linearVelocity,
             angularVelocity,
+            linearDampening: random(0.4, 0.5),
+            angularDampening: random(0.6, 0.8),
             texture: Math.random() < 0.5 ? "basketball" : "tennis",
             parent: sceneRoot,
             // children: [

@@ -148,8 +148,20 @@ export class Sphere extends SceneObject {
 
         // now add the contributions from the angular velo to the linear
         // we are saying that +2pi rad/sec about x axis (1 rotation/sec) adds +1 world unit / sec to linear velocity z
+        // I think there may be some mistakes here
+        // it's likely that just linearly adding the angular velo is wrong
+        // it seems like the addition should be a function of the linear speed
+        // so the higher the linear speed, the more the angular speed contributes
+        // the lower the linear speed, the less the angular speed contributes to it
+        // now how do we program that?
+        // I don't know
+        // we could map linear speed from like [0, 10] to [0, 1] or something like that and multiply the contribution by that
+        // no that doesn't help
+        // maybe we are making a mistake to assume that this always applies
+
         linearVelocity.x -= angularVelocity.z / (2 * Math.PI);
         linearVelocity.z += angularVelocity.x / (2 * Math.PI);
+
 
         // also find the point of intersection, or at least where the sphere should be
         // spherePos.y should be at planeTop + this.radius

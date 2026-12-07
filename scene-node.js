@@ -14,6 +14,8 @@ export class SceneNode {
     #currentScaleMatrix = null;
     #currentLinearVelocity = null;
     #currentAngularVelocity = null;
+    #currentLinearDampening = null;
+    #currentAngularDampening = null;
 
     constructor(props = {}) {
         const {
@@ -25,6 +27,8 @@ export class SceneNode {
             scaleMatrix = new Mat4,
             linearVelocity = new Vec3,
             angularVelocity = new Vec3,
+            linearDampening = 0.5,
+            angularDampening = 0.6,
             animation = null,
             isVisible = true,
             color = new Color({r: 1, g: 0, b: 0, a: 1}),
@@ -52,6 +56,12 @@ export class SceneNode {
 
         this.angularVelocity = angularVelocity;
         this.#currentAngularVelocity = new Vec3(angularVelocity);
+
+        this.linearDampening = linearDampening;
+        this.#currentLinearDampening = linearDampening;
+
+        this.angularDampening = angularDampening;
+        this.#currentAngularDampening = angularDampening;
 
         this.animation = animation;
 
@@ -85,6 +95,8 @@ export class SceneNode {
         this.#currentScaleMatrix = Mat4.copy(this.scaleMatrix);
         this.#currentLinearVelocity = new Vec3(this.linearVelocity);
         this.#currentAngularVelocity = new Vec3(this.angularVelocity);
+        this.#currentLinearDampening = this.linearDampening;
+        this.#currentAngularDampening = this.angularDampening;
 
         for (const child of this.children) {
             child.resetMotionVariables();
@@ -318,8 +330,8 @@ export class SceneNode {
         p = p.plus(v.times(t)).plus(a.times(t * t));
 
         // then update v: v' = vd^t + at
-        const linearDampening = 0.55;
-        v = v.times(Math.pow(linearDampening, t)).plus(a.times(t));
+        // const linearDampening = 0.55;
+        v = v.times(Math.pow(this.#currentLinearDampening, t)).plus(a.times(t));
 
         this.#currentLinearVelocity = v;
         this.#currentTranslationMatrix.setTranslation(p);
@@ -349,8 +361,8 @@ export class SceneNode {
         // let's apply some dampening to angular velocity here
         // need to reduce rotVelo by d
         // v' = vd^t
-        const angularDampening = 0.9;
-        rotVelo = rotVelo.times(Math.pow(angularDampening, t));
+        // const angularDampening = 0.9;
+        rotVelo = rotVelo.times(Math.pow(this.#currentAngularDampening, t));
         this.#currentAngularVelocity = rotVelo;
     }
 
@@ -369,6 +381,10 @@ export class SceneNode {
                 this.#currentLinearVelocity = newLinearVelocity;
                 this.#currentTranslationMatrix.setTranslation(newPos);
 
+                // console.log(this.#currentLinearVelocity.y);
+
+                // console.log(this.#currentLinearVelocity);
+
                 // I'm going to deduct some rotational velocity from our ball when it hits something because I think that's what happens in real life
                 // one problem with this strategy is that this dampening accelerates near the end because the bounce frequency increases at the end
                 // we could apply some curve to this dampening to prevent that, based on the speed or height
@@ -376,9 +392,15 @@ export class SceneNode {
                 // that might give better results
                 // we also ought to detect when vertical bouncing stops
                 // if vertical bouncing has stopped then we shouldn't test intersection against the ground
-                this.#currentAngularVelocity = this.#currentAngularVelocity.times(0.75);
+                // okay let's move dampening to be properties of an object and then reduce it here
+                // you know what I think this looks the best, to both increase dampening and reduce velo directly
+                this.#currentAngularVelocity = this.#currentAngularVelocity.times(0.95);
                 // let's also deduct a bit from linear velo
                 this.#currentLinearVelocity = this.#currentLinearVelocity.times(0.95);
+
+                // we want to increase the dampening effect, so make the values lower
+                this.#currentLinearDampening = this.#currentLinearDampening * 0.95;
+                this.#currentAngularDampening = this.#currentAngularDampening * 0.95;
 
                 // gonna break the loop for now if we intersect, this may not be the right behavior
                 break;

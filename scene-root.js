@@ -11,6 +11,7 @@ import {AmbientLight} from "./lights/ambient-light.js";
 import {clamp} from "./math/utils.js";
 import {Box} from "./meshes/box.js";
 import {Walls} from "./composite-meshes/walls.js";
+import {Sphere} from "./meshes/sphere.js";
 
 export class SceneRoot extends SceneNode {
     #activeCamera = null;
@@ -199,6 +200,13 @@ export class SceneRoot extends SceneNode {
         });
         ambientLights.push(ambientLight);
         return ambientLights;
+    }
+
+    // temporary solution, we can do better
+    getSpheres() {
+        const spheres = [];
+        this.getSubtreeObjectsOfType(Sphere, spheres);
+        return spheres;
     }
 
     showGrid() {

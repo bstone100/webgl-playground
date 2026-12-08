@@ -26,11 +26,13 @@ import {Axes} from "./composite-meshes/axes.js";
 import {Grid2} from "./meshes/grid2.js";
 import {Grid3} from "./composite-meshes/grid3.js";
 import {SceneRoot} from "./scene-root.js";
+import {Walls} from "./composite-meshes/walls.js";
 
 export const classNameToClass = {
     "Axes": Axes,
     "Axis": Axis,
     "Grid3": Grid3,
+    "Walls": Walls,
     "AmbientLight": AmbientLight,
     "PointLight": PointLight,
     "SpotLight": SpotLight,

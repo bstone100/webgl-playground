@@ -144,6 +144,7 @@ export class SceneNode {
         return sceneNode;
     }
 
+    // let's make this support constructor or string lookup using our table
     getSubtreeObjectsOfType(constructor, container) {
         if (this.constructor === constructor) {
             container.push(this);
@@ -190,6 +191,10 @@ export class SceneNode {
     }
 
     intersectPlane() {
+        return null;
+    }
+
+    intersectSphere() {
         return null;
     }
 
@@ -368,6 +373,42 @@ export class SceneNode {
 
     detectCollisions() {
         if (!this.isResponsiveToPhysics) return;
+
+        // okay now I want to add sphere-sphere collision
+        // alright i've implemented intersectSphere, for spheres
+
+        // now the question is should we be running this test against every other sphere in the scene or is that a bad idea
+        // it's a bad idea but I think it's worth starting like this
+        // the basic intersection test is very cheap
+        // so let's start by testing against all other spheres in the scene
+
+        const spheres = this.getSceneRoot().getSpheres();
+        for (const sphere of spheres) {
+            if (sphere === this) continue;
+
+            const {
+                intersects,
+                newLinearVelocity,
+                newPos
+            } = this.intersectSphere(sphere);
+
+            if (intersects) {
+                // same code as below
+
+                this.#currentLinearVelocity = newLinearVelocity;
+                this.#currentTranslationMatrix.setTranslation(newPos);
+
+                this.#currentAngularVelocity = this.#currentAngularVelocity.times(0.95);
+                this.#currentLinearVelocity = this.#currentLinearVelocity.times(0.95);
+                this.#currentLinearDampening = this.#currentLinearDampening * 0.95;
+                this.#currentAngularDampening = this.#currentAngularDampening * 0.95;
+
+                // alright let's see if this works
+                // damn worked the first try
+
+                break;
+            }
+        }
 
         for (const plane of [...this.getSceneRoot().getWalls().walls(), this.getSceneRoot().getGround()]) {
             const {

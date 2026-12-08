@@ -131,7 +131,7 @@ export class SceneRoot extends SceneNode {
     // don't advance animations or integrate forward if not started or paused
     // except for the active camera, which so conveniently we have access to right here
     // camera doesn't need delta time or elapsed time
-    updateTransform() {
+    updateSubtreeTransform() {
         this.#currentTime = performance.now();
 
         // advance game time forward
@@ -146,10 +146,10 @@ export class SceneRoot extends SceneNode {
 
         if (this.#isStarted && !this.#isPaused) {
             // recurse down the scene graph, updating animations and integrating physics
-            super.updateTransform();
+            super.updateSubtreeTransform();
         } else {
             // just update the camera
-            this.getActiveCamera().updateTransform();
+            this.getActiveCamera().updateSubtreeTransform();
         }
     }
 

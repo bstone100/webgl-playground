@@ -442,7 +442,9 @@ function draw() {
 
     // recursively draw the scene
     if (activeScene) {
-        activeScene.updateTransform();
+        activeScene.resetFrameFlags();
+        activeScene.updateSubtreeTransform();
+        activeScene.detectSubtreeCollisions();
         activeScene.draw();
     }
 

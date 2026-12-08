@@ -16,6 +16,7 @@ export class SceneNode {
     #currentAngularVelocity = null;
     #currentLinearDampening = null;
     #currentAngularDampening = null;
+    #collisionDetectionRan = false;
 
     constructor(props = {}) {
         const {
@@ -100,6 +101,16 @@ export class SceneNode {
 
         for (const child of this.children) {
             child.resetMotionVariables();
+        }
+    }
+
+    // these flags are needed fresh every frame
+    // recursive
+    resetFrameFlags() {
+        this.#collisionDetectionRan = false;
+
+        for (const child of this.children) {
+            child.resetFrameFlags();
         }
     }
 
@@ -264,13 +275,21 @@ export class SceneNode {
         }
     }
 
-    updateTransform() {
+    // I am thinking we should integrate every object forward before detecting collisions
+    updateSubtreeTransform() {
         this.integrateForward();
         this.animateForward();
+
+        for (const child of this.children) {
+            child.updateSubtreeTransform();
+        }
+    }
+
+    detectSubtreeCollisions() {
         this.detectCollisions();
 
         for (const child of this.children) {
-            child.updateTransform();
+            child.detectSubtreeCollisions();
         }
     }
 
@@ -372,6 +391,9 @@ export class SceneNode {
     }
 
     detectCollisions() {
+        if (this.#collisionDetectionRan) return;
+        this.#collisionDetectionRan = true;
+
         if (!this.isResponsiveToPhysics) return;
 
         // okay now I want to add sphere-sphere collision
@@ -381,6 +403,9 @@ export class SceneNode {
         // it's a bad idea but I think it's worth starting like this
         // the basic intersection test is very cheap
         // so let's start by testing against all other spheres in the scene
+
+        // I'm going to ensure for now that there is only one intersection per frame
+        let intersected = false;
 
         const spheres = this.getSceneRoot().getSpheres();
         for (const sphere of spheres) {
@@ -393,7 +418,23 @@ export class SceneNode {
             } = this.intersectSphere(sphere);
 
             if (intersects) {
+                intersected = true;
                 // same code as below
+
+                // if we apply the translation right now then when the other sphere runs this code, it will not intersect with this sphere
+                // but we want both objects to feel the collision
+                // I'm going to run the other sphere's collision detection right now
+                // we need a private flag saying that collision detection has run, needed every frame so that an object doesn't run collision detection twice
+                // that flag needs to be cleared before the next frame
+
+                // I need to test this more clearly, I'm not certain it's working
+                // try shooting two spheres at each other
+                // okay my code is working
+                sphere.detectCollisions();
+
+                // now we can apply the results of both intersections
+                // for the position, the code we have right now will result in a larger gap than we want
+                // the difference should be split between the two spheres
 
                 this.#currentLinearVelocity = newLinearVelocity;
                 this.#currentTranslationMatrix.setTranslation(newPos);
@@ -402,34 +443,33 @@ export class SceneNode {
                 this.#currentLinearVelocity = this.#currentLinearVelocity.times(0.95);
                 this.#currentLinearDampening = this.#currentLinearDampening * 0.95;
                 this.#currentAngularDampening = this.#currentAngularDampening * 0.95;
-
-                // alright let's see if this works
-                // damn worked the first try
 
                 break;
             }
         }
 
-        for (const plane of [...this.getSceneRoot().getWalls().walls(), this.getSceneRoot().getGround()]) {
-            const {
-                intersects,
-                newLinearVelocity,
-                newPos
-            } = this.intersectPlane(plane);
+        if (!intersected) {
+            for (const plane of [...this.getSceneRoot().getWalls().walls(), this.getSceneRoot().getGround()]) {
+                const {
+                    intersects,
+                    newLinearVelocity,
+                    newPos
+                } = this.intersectPlane(plane);
 
-            if (intersects) {
-                // set velo and pos, they are in local space
-                this.#currentLinearVelocity = newLinearVelocity;
-                this.#currentTranslationMatrix.setTranslation(newPos);
+                if (intersects) {
+                    // set velo and pos, they are in local space
+                    this.#currentLinearVelocity = newLinearVelocity;
+                    this.#currentTranslationMatrix.setTranslation(newPos);
 
-                // apply a penalty to this object's velocity and increase the rate of dampening
-                this.#currentAngularVelocity = this.#currentAngularVelocity.times(0.95);
-                this.#currentLinearVelocity = this.#currentLinearVelocity.times(0.95);
-                this.#currentLinearDampening = this.#currentLinearDampening * 0.95;
-                this.#currentAngularDampening = this.#currentAngularDampening * 0.95;
+                    // apply a penalty to this object's velocity and increase the rate of dampening
+                    this.#currentAngularVelocity = this.#currentAngularVelocity.times(0.95);
+                    this.#currentLinearVelocity = this.#currentLinearVelocity.times(0.95);
+                    this.#currentLinearDampening = this.#currentLinearDampening * 0.95;
+                    this.#currentAngularDampening = this.#currentAngularDampening * 0.95;
 
-                // gonna break the loop for now if we intersect, this may not be the right behavior
-                break;
+                    // gonna break the loop for now if we intersect, this may not be the right behavior
+                    break;
+                }
             }
         }
     }
@@ -631,6 +671,10 @@ export class SceneNode {
 
     getAngularVelocity() {
         return this.#currentAngularVelocity;
+    }
+
+    setLinearVelocity(vec3) {
+        this.#currentLinearVelocity = vec3;
     }
 }
 

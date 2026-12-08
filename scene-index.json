@@ -1,5 +1,9 @@
 [
   {
+    "name": "Sphere Collision",
+    "file": "sphere-collision.js"
+  },
+  {
     "name": "Gravity Spheres",
     "file": "gravity-spheres.js"
   },

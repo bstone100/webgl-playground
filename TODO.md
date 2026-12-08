@@ -49,11 +49,14 @@
   - [x] make objects respect gravity
     - [x] add damping, I forgot to do that
     - [x] make the balls bounce
-    - [ ] make the balls bounce off of each other
+    - [x] make the balls bounce off of each other
         - [x] objects need a starting velocity pointing in some direction
         - [x] objects need to bounce in the correct direction
                 - [x] off of a flat ground the new velocity is the contact velocity reflected about the up vector
                 - [x] in general you need to reflect about the surface normal at the point of contact
+        - [ ] make collision account for mass and/or momentum
+        - [ ] right now only one of the spheres is being impacted by a sphere-sphere collision, this is because we are intentionally moving the sphere out of the intersection
+                - [ ] but it would be more accurate to first run the intersection code on the other sphere before adjusting either sphere's position
     - [x] right now the ball motion is inaccurate because the balls aren't rolling after they stop bouncing
         - [x] the spheres need angular velocity, need to learn how this works
         - [ ] we need to add a quaternion class to accurately represent continuous rotation
@@ -66,7 +69,7 @@
                 - [ ] generalized box intersection is more complicated
         - [x] there needs to be a period where the balls roll but don't bounce
   - [ ] could give objects their own gravity field and let other objects orbit them
-  - [ ] make motion respect physics equations
+  - [x] make motion respect physics equations
   - [ ] implement ability to generate forces other than gravity
   - [ ] make motion respect all forces acting on object
   - [ ] make spheres be able to bounce, depending on their bounciness/elasticity/whatever
@@ -103,6 +106,9 @@
     - [ ] it seems like we should only need to load a pair of vertex/fragment shaders once
   - [ ] we are probably doing many unnecessary matrix operations per frame
     - [ ] we can optimize Mat4.times to do no op if either operand is identity
+    - [ ] we should be caching the result of getWorldTransform(), at least during one frame
+        - [ ] the value could get changed within frames, but it should still be cached
+  - [ ] matrix multiply is taking the most self time, as was to be expected
 
 ## Bugs
 
@@ -171,7 +177,7 @@ For how we can optimize rendering, I think the biggest flaw in the current setup
 
 Idea: if we used a high resolution skybox image, we could stream in parts of the image separately, meaning we could stream in the faces of the cube map that the camera is facing before we stream in the ones behind the camera.
 
-
+Observation: we get a different result every time we run the simulation, now that I've added projectile-projectile collision. This was not expected but it makes sense given how much math is being done every frame. That said I don't like just blaming things on floating point error.
 
 
 

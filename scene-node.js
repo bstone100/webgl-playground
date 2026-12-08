@@ -422,24 +422,9 @@ export class SceneNode {
                 this.#currentLinearVelocity = newLinearVelocity;
                 this.#currentTranslationMatrix.setTranslation(newPos);
 
-                // console.log(this.#currentLinearVelocity.y);
-
-                // console.log(this.#currentLinearVelocity);
-
-                // I'm going to deduct some rotational velocity from our ball when it hits something because I think that's what happens in real life
-                // one problem with this strategy is that this dampening accelerates near the end because the bounce frequency increases at the end
-                // we could apply some curve to this dampening to prevent that, based on the speed or height
-                // we could also here reduce the dampening value applied during integration instead of directly deducting from velo here
-                // that might give better results
-                // we also ought to detect when vertical bouncing stops
-                // if vertical bouncing has stopped then we shouldn't test intersection against the ground
-                // okay let's move dampening to be properties of an object and then reduce it here
-                // you know what I think this looks the best, to both increase dampening and reduce velo directly
+                // apply a penalty to this object's velocity and increase the rate of dampening
                 this.#currentAngularVelocity = this.#currentAngularVelocity.times(0.95);
-                // let's also deduct a bit from linear velo
                 this.#currentLinearVelocity = this.#currentLinearVelocity.times(0.95);
-
-                // we want to increase the dampening effect, so make the values lower
                 this.#currentLinearDampening = this.#currentLinearDampening * 0.95;
                 this.#currentAngularDampening = this.#currentAngularDampening * 0.95;
 

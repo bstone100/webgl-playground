@@ -131,6 +131,7 @@ export class Vec3 extends Vec4 {
     }
 
     // reflect incoming vector I about normal vector N
+    // see: https://registry.khronos.org/OpenGL-Refpages/gl4/html/reflect.xhtml
     static reflect(I, N) {
         return I.plus(N.times(N.dot(I) * -2));
     }

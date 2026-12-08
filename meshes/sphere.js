@@ -167,6 +167,17 @@ export class Sphere extends SceneObject {
         }
     }
 
+    // I need to figure out how the conservation of momentum equation fits into this
+    // right now what we are doing is picking a new linear velocity by reflecting around the surface normal (bouncing)
+    // and making the ball bounce in the direction it was spinning
+    // this has a number of inaccuracies
+    // for example, if both balls are moving in the same direction, but one has a higher speed and collides with the slower one, they are are both going to keep moving in the same direction, except some of the speed will be transferred from one ball to the other
+    // in that case, it's incorrect to reflect linear velocity about the surface normal
+    // I think the elastic collision equation replaces this reflection
+    // and then in addition to the mass, we need to account for the elasticity of both spheres
+    // in an inelastic collision, both objects have the same velocity after the collision
+    // I think I'm gonna come back to this some other time and do something else now like shadows
+
     intersectSphere(other) {
         // let's start by testing intersection
         const thisPos = this.getWorldTransform().getTranslation();

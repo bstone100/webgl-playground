@@ -55,8 +55,9 @@
                 - [x] off of a flat ground the new velocity is the contact velocity reflected about the up vector
                 - [x] in general you need to reflect about the surface normal at the point of contact
         - [ ] make collision account for mass and/or momentum
-        - [ ] right now only one of the spheres is being impacted by a sphere-sphere collision, this is because we are intentionally moving the sphere out of the intersection
-                - [ ] but it would be more accurate to first run the intersection code on the other sphere before adjusting either sphere's position
+                - [ ] right now if a sphere at rest is hit by one in motion, it won't start moving again, but in real life it could, depending on its mass and the mass and velocity of the other sphere
+        - [x] right now only one of the spheres is being impacted by a sphere-sphere collision, this is because we are intentionally moving the sphere out of the intersection
+                - [x] but it would be more accurate to first run the intersection code on the other sphere before adjusting either sphere's position
     - [x] right now the ball motion is inaccurate because the balls aren't rolling after they stop bouncing
         - [x] the spheres need angular velocity, need to learn how this works
         - [ ] we need to add a quaternion class to accurately represent continuous rotation
@@ -162,6 +163,8 @@ You don't need to worry about web technology becoming obsolete. It won't because
 
 Time heals all.
 
+It's fun to just make up your own physics equations.
+
 
 ## Notes
 
@@ -179,8 +182,8 @@ Idea: if we used a high resolution skybox image, we could stream in parts of the
 
 Observation: we get a different result every time we run the simulation, now that I've added projectile-projectile collision. This was not expected but it makes sense given how much math is being done every frame. That said I don't like just blaming things on floating point error.
 
-
-
+basketball: 760 mm circumference, 600 g mass
+tennis ball: 6.7 cm diameter, 57 g mass
 
 
 

@@ -30,6 +30,7 @@ export class SceneNode {
             angularVelocity = new Vec3,
             linearDampening = 0.5,
             angularDampening = 0.6,
+            mass = 0.5, // kg
             animation = null,
             isVisible = true,
             color = new Color({r: 1, g: 0, b: 0, a: 1}),
@@ -63,6 +64,8 @@ export class SceneNode {
 
         this.angularDampening = angularDampening;
         this.#currentAngularDampening = angularDampening;
+
+        this.mass = mass;
 
         this.animation = animation;
 
@@ -419,22 +422,12 @@ export class SceneNode {
 
             if (intersects) {
                 intersected = true;
-                // same code as below
 
-                // if we apply the translation right now then when the other sphere runs this code, it will not intersect with this sphere
+                // if we apply the translation right now then when the other sphere runs this code, it might not intersect with this sphere
                 // but we want both objects to feel the collision
                 // I'm going to run the other sphere's collision detection right now
-                // we need a private flag saying that collision detection has run, needed every frame so that an object doesn't run collision detection twice
-                // that flag needs to be cleared before the next frame
-
-                // I need to test this more clearly, I'm not certain it's working
-                // try shooting two spheres at each other
-                // okay my code is working
+                // we have a flag that will prevent infinite recursion
                 sphere.detectCollisions();
-
-                // now we can apply the results of both intersections
-                // for the position, the code we have right now will result in a larger gap than we want
-                // the difference should be split between the two spheres
 
                 this.#currentLinearVelocity = newLinearVelocity;
                 this.#currentTranslationMatrix.setTranslation(newPos);

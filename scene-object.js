@@ -9,6 +9,8 @@ const phongFragmentGLSL = await fetch("./materials/phong.frag.glsl").then(res =>
 const lineVertexGLSL = await fetch("./materials/line.vert.glsl").then(res => res.text());
 const lineFragmentGLSL = await fetch("./materials/line.frag.glsl").then(res => res.text());
 
+let maxTime = 0;
+
 // a SceneObject has geometry
 export class SceneObject extends SceneNode {
     #vertexBuffer;
@@ -95,6 +97,8 @@ export class SceneObject extends SceneNode {
 
     draw() {
         if (!this.isVisible) return;
+
+        const then = performance.now();
 
         // bind attributes here
 
@@ -247,6 +251,13 @@ export class SceneObject extends SceneNode {
             this.gl.drawElements(this.gl.TRIANGLES, this.indicesCount, this.gl.UNSIGNED_SHORT, 0);
         } else if (this.material  === "line") {
             this.gl.drawElements(this.gl.LINES, this.indicesCount, this.gl.UNSIGNED_SHORT, 0);
+        }
+
+        const now = performance.now();
+        const delta = now - then;
+        if (delta > maxTime) {
+            maxTime = delta;
+            // console.log(maxTime);
         }
 
         // draw children

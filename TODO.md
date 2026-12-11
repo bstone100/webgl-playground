@@ -76,6 +76,7 @@
   - [ ] make spheres be able to bounce, depending on their bounciness/elasticity/whatever
   - [ ] we gotta get some shadows going on our spheres
   - [ ] allow spheres to be rendered as a wireframe
+    - [ ] we should reuse the same indices to make a wireframe
   - [x] add walls for spheres to bounce off of
 - [ ] be able to define a boundary volume in which the camera is allowed to travel
 - [ ] add 3D manipulators for moving, rotating, scaling objects
@@ -105,6 +106,7 @@
     - [ ] see if we should use VBO
     - [ ] investigate the most optimized approach for shading large amounts of objects
     - [ ] it seems like we should only need to load a pair of vertex/fragment shaders once
+        - [ ] refactor code to make only one instance of shader programs and textures
   - [ ] we are probably doing many unnecessary matrix operations per frame
     - [ ] we can optimize Mat4.times to do no op if either operand is identity
     - [ ] we should be caching the result of getWorldTransform(), at least during one frame
@@ -184,6 +186,71 @@ Observation: we get a different result every time we run the simulation, now tha
 
 basketball: 760 mm circumference, 600 g mass
 tennis ball: 6.7 cm diameter, 57 g mass
+
+### Refactor Notes
+
+I need to refactor the code that interacts with the WebGL context because right now we are doing a great deal of unnecessary calls. We are doing too much work every frame, and we are making too many shader programs and textures. For each set of vertex and fragment shader, there should only be one shader program instance in the app which is shared by multiple objects. Likewise, each texture should only be loaded into GPU memory once, and then the same texture object should be shared by multiple objects. Each object to be rendered needs a VBO (vertex buffer object), which is basically just pointers to GPU memory for the object's vertices. Each object should also have a VAO (vertex array object), which is basically an object containing instructions on how to read the VBO, I think.
+
+questions:
+should each object have a VBO or should a VBO be shared?
+should each object have a VAO or should it be shared?
+does a VAO link to a specific shader program?
+do attributes need to be reenabled every frame?
+  no
+  
+
+I think gl.enableVertexAttribArray can be done once when a shader loads.
+
+I think "vbo" can either be one gpu buffer where you pack in vertices, normals, colors using byte offsets, or vbo could be multiple gpu buffers, I don't think it really matters. Well no, this does matter.
+
+I think that the core lines that need to be run every frame for every object is gl.bindBuffer and gl.vertexAttribPointer, and you need to run that for every vbo buffer, or once if vertices, normals, colors are packed into one buffer, actually no I think it's actually important that you specifically have to call gl.vertexAttribPointer once for each attribute. I think those two commands are basically what set the current object's properties (vertices etc.) as the current attributes for the shader program. Now, I think there is basically a global VAO that you are using when you do gl.bindBuffer, gl.vertexAttribPointer for every object every frame. So instead of using the global VAO and having those lines of code run every frame, you can make a VAO with gl.createVertexArray, then do gl.bindVertexArray, then gl.bindBuffer and gl.vertexAttribPointer, then gl.bindVertexArray(null). Note that I am pretty sure you don't necessarily have to do gl.bufferData and gl.enableVertexAttribArray while the VAO is bound. Then every frame instead of doing gl.bindBuffer and gl.vertexAttribPointer, you instead do gl.bindVertexArray. I think the only command that you explicitly need to put within the gl.bindVertexArray sandwich is the gl.vertexAttribPointer calls.
+
+
+I feel like we need to separate all gl calls into a few categories:
+- global setup, done once when the page loads
+  - this includes loading the shader programs
+- shader program setup, done once when the page loads, per set of vertex and fragment shader
+  gl.createShader
+  gl.shaderSource
+  gl.compileShader
+  gl.createProgram
+  gl.attachShader
+  gl.linkProgram
+  - get locations of all uniforms and attributes in the program
+    gl.getProgramParameter
+    gl.getActiveUniform
+    gl.getUniformLocation
+    gl.getActiveAttrib
+    gl.getAttribLocation
+    gl.enableVertexAttribArray
+- texture setup, done once when the page loads, per texture
+  gl.createTexture
+  load the the image into an HTMLImageElement
+  gl.bindTexture
+  gl.texImage2D
+  gl.texParameteri
+  gl.generateMipmap
+- scene setup, done once when a scene loads
+- object setup, done once per object when a scene loads
+- once per frame for the whole scene
+  - 
+- once per frame for each object
+  - ensure that this object's vertices are "active"
+  - ensure that this object's shader program is active
+  - ensure this object's texture is active
+  - set a uniform using the object's model transform
+  - gl.drawElements
+
+
+
+
+
+
+
+
+
+
+
 
 
 

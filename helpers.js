@@ -110,16 +110,19 @@ export function parseUniformLocations(gl, program) {
 
             if (bracketParts.length === 1) {
                 // if there is only one bracket part, that means there were no brackets
-                if (!prevObj[dotPart]) {
-                    // declare that this dot part is a property of the previous object
-                    prevObj[dotPart] = {};
-                }
-                prevObj = prevObj[dotPart];
 
                 // if this was the last dot part, we're at the end of the name
                 // the whole name is used to look up the uniform location
                 if (dotPartIndex === dotParts.length - 1) {
-                    prevObj = gl.getUniformLocation(program, uniformInfo.name);
+                    // bug: this does not do what we want it to do
+                    // prevObj = gl.getUniformLocation(program, uniformInfo.name);
+                    prevObj[dotPart] = gl.getUniformLocation(program, uniformInfo.name);
+                } else {
+                    if (!prevObj[dotPart]) {
+                        // declare that this dot part is a property of the previous object
+                        prevObj[dotPart] = {};
+                    }
+                    prevObj = prevObj[dotPart];
                 }
             } else {
                 // if there are multiple bracket parts, we will be making at least one array

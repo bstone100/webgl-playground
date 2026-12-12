@@ -156,14 +156,15 @@ export class SceneRoot extends SceneNode {
     // let's set the uniforms that are global for this scene here
     // namely the lights and cameras
     // this is called every frame
+    // set global uniforms for all shaders
     draw() {
+        // start with the phong shader
+        // you need to bind a program before you can set uniforms on it
+        const phongShader = this.gl.shaderPrograms.get("phong");
+        this.gl.useProgram(phongShader);
+
         const pointLights = this.getPointLights();
         const spotLights = this.getSpotLights();
-
-        // we need to set uniforms on all the active shaders
-        // line shader only needs
-        const phongShader = this.gl.shaderPrograms.get("phong");
-        const lineShader = this.gl.shaderPrograms.get("line");
 
         // the fragment shader declares a max number of lights and makes that the array length
         const maxSpotLights = phongShader.uniforms.u_spotLights.length;
@@ -206,19 +207,28 @@ export class SceneRoot extends SceneNode {
         const cameraWorldTransform = camera.getWorldTransform();
         const view = cameraWorldTransform.toInverse().toArray();
 
-        // both shaders need view matrix and projection matrix
         this.gl.uniformMatrix4fv(phongShader.uniforms.u_viewMatrix, false, view);
-        this.gl.uniformMatrix4fv(lineShader.uniforms.u_viewMatrix, false, view);
 
         // also pass in the projection matrix
         const aspectRatio = this.gl.canvas.width / this.gl.canvas.height;
         const perspective = camera.getPerspective(aspectRatio).toArray();
 
         this.gl.uniformMatrix4fv(phongShader.uniforms.u_projectionMatrix, false, perspective);
-        this.gl.uniformMatrix4fv(lineShader.uniforms.u_projectionMatrix, false, perspective);
 
         // phong shader needs camera's transform to calculate specular
         this.gl.uniformMatrix4fv(phongShader.uniforms.u_cameraWorldTransform, false, cameraWorldTransform.toArray());
+
+
+        // bind line shader uniforms here
+        const lineShader = this.gl.shaderPrograms.get("line");
+        this.gl.useProgram(lineShader);
+
+        // line shader only needs view and perspective uniforms
+        this.gl.uniformMatrix4fv(lineShader.uniforms.u_viewMatrix, false, view);
+        this.gl.uniformMatrix4fv(lineShader.uniforms.u_projectionMatrix, false, perspective);
+
+        this.gl.useProgram(null);
+
 
         // draw children
         super.draw();

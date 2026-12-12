@@ -209,6 +209,8 @@ I don't think gl.useProgram is intertwined with the VAO, meaning I think you cou
 
 Okay so since our scenes will use the same shaders, the shaders should be independent of the scenes. We could have a shader manager created in main.js, I don't really want to do a singleton manager pattern though for this app. What are some alternative ways we could manage shaders. We need to be able to access them from SceneObject.draw. I am thinking we should inject a list of shader and texture references into a SceneRoot when we make the SceneRoot and then SceneObjects can reach into the SceneRoot to grab their shader and texture. No need for singleton managers, we can have top level lists in main.js and load shaders and textures from an index json file like we do for scenes.
 
+Apparently the correct shader program has to be bound (gl.useProgram) before any uniforms can be set 
+
 
 I feel like we need to separate all gl calls into a few categories:
 - global setup, done once when the page loads

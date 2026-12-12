@@ -67,6 +67,7 @@ export class SceneObject extends SceneNode {
         this.gl.bindBuffer(this.gl.ELEMENT_ARRAY_BUFFER, this.#indexBuffer);
 
         // bind the shader program we're using
+        // program has to be bound before uniforms can be set
         const shaderProgram = this.gl.shaderPrograms.get(this.material);
         this.gl.useProgram(shaderProgram);
 

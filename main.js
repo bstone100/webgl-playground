@@ -1,7 +1,9 @@
 import {
     canvasPosToWorld,
     objectToClassInstance,
-    resizeCanvasToDisplaySize
+    resizeCanvasToDisplaySize,
+    createShader,
+    createProgram, loadTexture
 } from "./helpers.js";
 import {Vec3} from "./math/vec3.js";
 import {Mat4} from "./math/mat4.js";
@@ -18,6 +20,47 @@ import {classToClassName} from "./class-registry.js";
 
 const canvas = document.querySelector("canvas");
 const gl = canvas.getContext("webgl2");
+
+
+// load in our shaders and textures
+
+// shaders first
+
+const shaderIndex = await fetch("./shader-index.json").then(res => res.json());
+const shaderPrograms = new Map();
+
+// load shaders into a map, map by name
+
+for (const shader of shaderIndex) {
+    // fetch the vertex and fragment shaders
+    const vertexGLSL = await fetch(`./materials/${shader.vertexFile}`).then(res => res.text());
+    const fragmentGLSL = await fetch(`./materials/${shader.fragmentFile}`).then(res => res.text());
+
+    const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexGLSL);
+    const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentGLSL);
+    const shaderProgram = createProgram(gl, vertexShader, fragmentShader);
+
+    // map shader name to program
+    shaderPrograms.set(shader.name, shaderProgram);
+}
+
+
+// now load textures
+
+const textureIndex = await fetch("./texture-index.json").then(res => res.json());
+const textures = new Map();
+
+for (const textureItem of textureIndex) {
+    // make an async function that returns a loaded texture
+    const texture = await loadTexture(gl, `./textures/${textureItem.file}`);
+
+    // map name to texture
+    textures.set(textureItem.name, texture);
+}
+
+// now we need to give a scene access to these shaders and textures
+// let's just inject them into the SceneRoot when creating it
+
 
 // fetch a list of scenes
 const sceneIndex = await fetch("./scene-index.json").then(res => res.json());
@@ -51,7 +94,9 @@ async function loadScene(fileName) {
     }
     if (sceneRoot) {
         activeScene = sceneRoot;
-        activeScene.activate();
+        sceneRoot.setShaderPrograms(shaderPrograms);
+        sceneRoot.setTextures(textures);
+        sceneRoot.activate();
     }
 }
 

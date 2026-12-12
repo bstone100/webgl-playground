@@ -205,6 +205,10 @@ I think "vbo" can either be one gpu buffer where you pack in vertices, normals, 
 
 I think that the core lines that need to be run every frame for every object is gl.bindBuffer and gl.vertexAttribPointer, and you need to run that for every vbo buffer, or once if vertices, normals, colors are packed into one buffer, actually no I think it's actually important that you specifically have to call gl.vertexAttribPointer once for each attribute. I think those two commands are basically what set the current object's properties (vertices etc.) as the current attributes for the shader program. Now, I think there is basically a global VAO that you are using when you do gl.bindBuffer, gl.vertexAttribPointer for every object every frame. So instead of using the global VAO and having those lines of code run every frame, you can make a VAO with gl.createVertexArray, then do gl.bindVertexArray, then gl.bindBuffer and gl.vertexAttribPointer, then gl.bindVertexArray(null). Note that I am pretty sure you don't necessarily have to do gl.bufferData and gl.enableVertexAttribArray while the VAO is bound. Then every frame instead of doing gl.bindBuffer and gl.vertexAttribPointer, you instead do gl.bindVertexArray. I think the only command that you explicitly need to put within the gl.bindVertexArray sandwich is the gl.vertexAttribPointer calls.
 
+I don't think gl.useProgram is intertwined with the VAO, meaning I think you could call gl.useProgram before or after doing gl.bindVertexArray.
+
+Okay so since our scenes will use the same shaders, the shaders should be independent of the scenes. We could have a shader manager created in main.js, I don't really want to do a singleton manager pattern though for this app. What are some alternative ways we could manage shaders. We need to be able to access them from SceneObject.draw. I am thinking we should inject a list of shader and texture references into a SceneRoot when we make the SceneRoot and then SceneObjects can reach into the SceneRoot to grab their shader and texture. No need for singleton managers, we can have top level lists in main.js and load shaders and textures from an index json file like we do for scenes.
+
 
 I feel like we need to separate all gl calls into a few categories:
 - global setup, done once when the page loads
@@ -232,14 +236,29 @@ I feel like we need to separate all gl calls into a few categories:
   gl.generateMipmap
 - scene setup, done once when a scene loads
 - object setup, done once per object when a scene loads
+  gl.createBuffer
+  gl.bindBuffer
+  gl.bufferData
+  gl.createVertexArray
+  gl.bindVertexArray
+  gl.vertexAttribPointer
 - once per frame for the whole scene
-  - 
+  - set global uniforms
+    - lights
+    - camera info inlcuding view matrix and projection matrix
+    gl.uniformMatrix4fv, etc.
 - once per frame for each object
   - ensure that this object's vertices are "active"
   - ensure that this object's shader program is active
   - ensure this object's texture is active
   - set a uniform using the object's model transform
-  - gl.drawElements
+  gl.bindVertexArray
+  gl.bindBuffer for the indices
+  gl.useProgram
+  gl.bindTexture
+  gl.uniformMatrix4fv etc. for object properties like model matrix and color
+  gl.drawElements
+
 
 
 

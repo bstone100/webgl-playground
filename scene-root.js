@@ -27,6 +27,8 @@ export class SceneRoot extends SceneNode {
     #activationTime = null; // time when this scene was loaded
     #deltaTime = 0; // time since previous frame
     #elapsedTime = 0; // total delta time since since start of game
+    #shaderPrograms = null;
+    #textures = null;
 
     constructor(props, gl) {
         super(props);
@@ -85,6 +87,22 @@ export class SceneRoot extends SceneNode {
 
     getElapsedTime() {
         return this.#elapsedTime;
+    }
+
+    setShaderPrograms(shaderPrograms) {
+        this.#shaderPrograms = shaderPrograms;
+    }
+
+    setTextures(textures) {
+        this.#textures = textures;
+    }
+
+    getShader(name) {
+        return this.#shaderPrograms.get(name);
+    }
+
+    getTexture(name) {
+        return this.#textures.get(name);
     }
 
     // this is called when this scene is set to be the active scene

@@ -4,11 +4,6 @@ import {Point3} from "./math/point3.js";
 import {AABB} from "./math/aabb.js";
 import {maxPoint, minPoint} from "./math/utils.js";
 
-const phongVertexGLSL = await fetch("./materials/phong.vert.glsl").then(res => res.text());
-const phongFragmentGLSL = await fetch("./materials/phong.frag.glsl").then(res => res.text());
-const lineVertexGLSL = await fetch("./materials/line.vert.glsl").then(res => res.text());
-const lineFragmentGLSL = await fetch("./materials/line.frag.glsl").then(res => res.text());
-
 let maxTime = 0;
 
 // a SceneObject has geometry
@@ -16,8 +11,6 @@ export class SceneObject extends SceneNode {
     #vertexBuffer;
     #normalBuffer;
     #indexBuffer;
-    #shaderProgram;
-    #texture;
 
     constructor(props, gl) {
         super(props);
@@ -37,39 +30,7 @@ export class SceneObject extends SceneNode {
     }
 
     setUp() {
-        const vertexGLSL = this.material === "line" ? lineVertexGLSL : phongVertexGLSL;
-        const fragmentGLSL = this.material === "line" ? lineFragmentGLSL : phongFragmentGLSL;
-
-        // make vertex shader
-        const vertexShader = this.gl.createShader(this.gl.VERTEX_SHADER);
-        this.gl.shaderSource(vertexShader, vertexGLSL);
-        this.gl.compileShader(vertexShader);
-
-        if (!this.gl.getShaderParameter(vertexShader, this.gl.COMPILE_STATUS)) {
-            alert("vertex shader compilation error: " + this.gl.getShaderInfoLog(vertexShader));
-        }
-
-        // make fragment shader
-        const fragmentShader = this.gl.createShader(this.gl.FRAGMENT_SHADER);
-        this.gl.shaderSource(fragmentShader, fragmentGLSL);
-        this.gl.compileShader(fragmentShader);
-
-        if (!this.gl.getShaderParameter(fragmentShader, this.gl.COMPILE_STATUS)) {
-            alert("fragment shader compilation error: " + this.gl.getShaderInfoLog(fragmentShader));
-        }
-
-        // make program
-        this.#shaderProgram = this.gl.createProgram();
-        this.gl.attachShader(this.#shaderProgram, vertexShader);
-        this.gl.attachShader(this.#shaderProgram, fragmentShader);
-        this.gl.linkProgram(this.#shaderProgram);
-
-        if (!this.gl.getProgramParameter(this.#shaderProgram, this.gl.LINK_STATUS)) {
-            alert("shader linking error: " + this.gl.getProgramInfoLog(this.#shaderProgram));
-        }
-
         // the following are buffers in GPU memory
-
         this.#vertexBuffer = this.gl.createBuffer();
         this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.#vertexBuffer);
         this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array(this.vertices), this.gl.STATIC_DRAW);
@@ -83,16 +44,6 @@ export class SceneObject extends SceneNode {
         this.#indexBuffer = this.gl.createBuffer();
         this.gl.bindBuffer(this.gl.ELEMENT_ARRAY_BUFFER, this.#indexBuffer);
         this.gl.bufferData(this.gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(this.indices), this.gl.STATIC_DRAW);
-
-        // we need to load our textures elsewhere
-        // so I think the idea is that textures and shader programs should be built just once and then maybe set as active during the draw call
-        if (this.texture !== "") {
-            const image = document.getElementById(this.texture);
-            this.#texture = this.gl.createTexture();
-            this.gl.bindTexture(this.gl.TEXTURE_2D, this.#texture);
-            this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, image);
-            this.gl.generateMipmap(this.gl.TEXTURE_2D);
-        }
     }
 
     draw() {

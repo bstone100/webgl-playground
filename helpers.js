@@ -53,6 +53,9 @@ export function createProgram(gl, vertexShader, fragmentShader) {
         parseAttributeLocations(gl, program);
         parseUniformLocations(gl, program);
 
+        // at this point, all of the attributes have been enabled
+        // and all of the attribute and uniform locations have been stored in program.attributes and program.uniforms
+
         return program;
     }
 

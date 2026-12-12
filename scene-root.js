@@ -27,8 +27,6 @@ export class SceneRoot extends SceneNode {
     #activationTime = null; // time when this scene was loaded
     #deltaTime = 0; // time since previous frame
     #elapsedTime = 0; // total delta time since since start of game
-    #shaderPrograms = null;
-    #textures = null;
 
     constructor(props, gl) {
         super(props);
@@ -87,22 +85,6 @@ export class SceneRoot extends SceneNode {
 
     getElapsedTime() {
         return this.#elapsedTime;
-    }
-
-    setShaderPrograms(shaderPrograms) {
-        this.#shaderPrograms = shaderPrograms;
-    }
-
-    setTextures(textures) {
-        this.#textures = textures;
-    }
-
-    getShader(name) {
-        return this.#shaderPrograms.get(name);
-    }
-
-    getTexture(name) {
-        return this.#textures.get(name);
     }
 
     // this is called when this scene is set to be the active scene
@@ -169,6 +151,77 @@ export class SceneRoot extends SceneNode {
             // just update the camera
             this.getActiveCamera().updateSubtreeTransform();
         }
+    }
+
+    // let's set the uniforms that are global for this scene here
+    // namely the lights and cameras
+    // this is called every frame
+    draw() {
+        const pointLights = this.getPointLights();
+        const spotLights = this.getSpotLights();
+
+        // we need to set uniforms on all the active shaders
+        // line shader only needs
+        const phongShader = this.gl.shaderPrograms.get("phong");
+        const lineShader = this.gl.shaderPrograms.get("line");
+
+        // the fragment shader declares a max number of lights and makes that the array length
+        const maxSpotLights = phongShader.uniforms.u_spotLights.length;
+        const maxPointLights = phongShader.uniforms.u_pointLights.length;
+
+        // calculate how many lights we're actually passing to the shader
+        const spotLightCount = Math.min(spotLights.length, maxSpotLights);
+        const pointLightCount = Math.min(pointLights.length, maxPointLights);
+
+        this.gl.uniform1i(phongShader.uniforms.u_spotLightCount, spotLightCount);
+
+        // to fill a uniform that is an array of a struct we need to do it one property at a time
+        for (let i = 0; i < spotLightCount; i++) {
+            const spotLight = spotLights[i];
+            const uniform = phongShader.uniforms.u_spotLights[i];
+            this.gl.uniformMatrix4fv(uniform.worldTransform, false, spotLight.getWorldTransform().toArray());
+            this.gl.uniform4fv(uniform.color, spotLight.color.toArray());
+            this.gl.uniform1f(uniform.innerCutoffAngle, spotLight.innerCutoffAngleDegrees);
+            this.gl.uniform1f(uniform.outerCutoffAngle, spotLight.outerCutoffAngleDegrees);
+        }
+
+        // now pack the point lights
+
+        this.gl.uniform1i(phongShader.uniforms.u_pointLightCount, pointLightCount);
+
+        for (let i = 0; i < pointLightCount; i++) {
+            const pointLight = pointLights[i];
+            const uniform = phongShader.uniforms.u_pointLights[i];
+            this.gl.uniformMatrix4fv(uniform.worldTransform, false, pointLight.getWorldTransform().toArray());
+            this.gl.uniform4fv(uniform.color, pointLight.color.toArray());
+        }
+
+        // pass an ambient light color (just handling one for now)
+        const ambientLightColor = this.getAmbientLights()[0].color;
+        this.gl.uniform4fv(phongShader.uniforms.u_ambientLightColor, ambientLightColor.toArray());
+
+        // let's now pass the view matrix in as a uniform
+        // the view matrix is the inverse of the camera's transform matrix
+        const camera = this.getActiveCamera();
+        const cameraWorldTransform = camera.getWorldTransform();
+        const view = cameraWorldTransform.toInverse().toArray();
+
+        // both shaders need view matrix and projection matrix
+        this.gl.uniformMatrix4fv(phongShader.uniforms.u_viewMatrix, false, view);
+        this.gl.uniformMatrix4fv(lineShader.uniforms.u_viewMatrix, false, view);
+
+        // also pass in the projection matrix
+        const aspectRatio = this.gl.canvas.width / this.gl.canvas.height;
+        const perspective = camera.getPerspective(aspectRatio).toArray();
+
+        this.gl.uniformMatrix4fv(phongShader.uniforms.u_projectionMatrix, false, perspective);
+        this.gl.uniformMatrix4fv(lineShader.uniforms.u_projectionMatrix, false, perspective);
+
+        // phong shader needs camera's transform to calculate specular
+        this.gl.uniformMatrix4fv(phongShader.uniforms.u_cameraWorldTransform, false, cameraWorldTransform.toArray());
+
+        // draw children
+        super.draw();
     }
 
     getActiveCamera() {

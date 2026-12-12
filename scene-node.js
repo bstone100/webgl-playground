@@ -296,12 +296,8 @@ export class SceneNode {
         }
     }
 
-    // this is called every frame
-    // let's assume that the scene has already been updated before draw is called
     draw() {
         for (const child of this.children) {
-            // SceneRoot.draw increments time, this happens once per scene per frame
-            // SceneObject.draw passes uniforms to shader and tells webgl to render, this happens once per object per frame
             child.draw();
         }
     }

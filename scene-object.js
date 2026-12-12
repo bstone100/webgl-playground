@@ -1,15 +1,9 @@
 import {SceneNode} from "./scene-node.js";
-import {Color} from "./math/color.js";
-import {Point3} from "./math/point3.js";
 import {AABB} from "./math/aabb.js";
-import {maxPoint, minPoint} from "./math/utils.js";
-
-let maxTime = 0;
 
 // a SceneObject has geometry
 export class SceneObject extends SceneNode {
-    #vertexBuffer;
-    #normalBuffer;
+    #vertexArrayObject;
     #indexBuffer;
 
     constructor(props, gl) {
@@ -30,169 +24,69 @@ export class SceneObject extends SceneNode {
     }
 
     setUp() {
+        // lets make a VAO
+        // we need access to the shader program here
+        // this node may not have a valid scene root
+        // we should instead get shaders and textures through the gl object
+
+        const shader = this.gl.shaderPrograms.get(this.material);
+
+        // we need our VAO to wrap the gl.vertexAttribPointer calls
+        this.#vertexArrayObject = this.gl.createVertexArray();
+        this.gl.bindVertexArray(this.#vertexArrayObject);
+
         // the following are buffers in GPU memory
-        this.#vertexBuffer = this.gl.createBuffer();
-        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.#vertexBuffer);
+        const vertexBuffer = this.gl.createBuffer();
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, vertexBuffer);
         this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array(this.vertices), this.gl.STATIC_DRAW);
+        this.gl.vertexAttribPointer(shader.attributes.a_position, 3, this.gl.FLOAT, false, 0, 0);
 
         if (this.material === "phong") {
-            this.#normalBuffer = this.gl.createBuffer();
-            this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.#normalBuffer);
+            const normalBuffer = this.gl.createBuffer();
+            this.gl.bindBuffer(this.gl.ARRAY_BUFFER, normalBuffer);
             this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array(this.normals), this.gl.STATIC_DRAW);
+            this.gl.vertexAttribPointer(shader.attributes.a_normal, 3, this.gl.FLOAT, false, 0, 0);
         }
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, null);
+
+        this.gl.bindVertexArray(null);
 
         this.#indexBuffer = this.gl.createBuffer();
         this.gl.bindBuffer(this.gl.ELEMENT_ARRAY_BUFFER, this.#indexBuffer);
         this.gl.bufferData(this.gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(this.indices), this.gl.STATIC_DRAW);
+        this.gl.bindBuffer(this.gl.ELEMENT_ARRAY_BUFFER, null);
     }
 
     draw() {
         if (!this.isVisible) return;
 
-        const then = performance.now();
+        // bind all attributes by binding the VAO
+        this.gl.bindVertexArray(this.#vertexArrayObject);
 
-        // bind attributes here
-
-        // this code links the vertex buffer on the GPU to the correct attribute in the vertex shader
-        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.#vertexBuffer);
-        const posAttribLocation = this.gl.getAttribLocation(this.#shaderProgram, "a_position");
-        this.gl.vertexAttribPointer(posAttribLocation, 3, this.gl.FLOAT, false, 0, 0);
-        this.gl.enableVertexAttribArray(posAttribLocation);
-
-        // also link the normal buffer to an attribute
-        if (this.material === "phong") {
-            this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.#normalBuffer);
-            const normalAttribLocation = this.gl.getAttribLocation(this.#shaderProgram, "a_normal");
-            this.gl.vertexAttribPointer(normalAttribLocation, 3, this.gl.FLOAT, false, 0, 0);
-            this.gl.enableVertexAttribArray(normalAttribLocation);
-        }
-
-        // this tells the gpu to pull indices from our index buffer
+        // bind our indices which are instructions for how to pull attributes from our VAO
         this.gl.bindBuffer(this.gl.ELEMENT_ARRAY_BUFFER, this.#indexBuffer);
 
-        // I think perhaps we should bind our texture here as well
-        // yup that did the trick
-        this.gl.bindTexture(this.gl.TEXTURE_2D, this.#texture);
+        // bind the shader program we're using
+        const shaderProgram = this.gl.shaderPrograms.get(this.material);
+        this.gl.useProgram(shaderProgram);
 
-        this.gl.useProgram(this.#shaderProgram);
-
-        // set uniforms here
-
-        // insert a flag saying if a texture was passed
-        this.gl.uniform1i(
-            this.gl.getUniformLocation(this.#shaderProgram, "u_useTexture"),
-            this.texture === "" ? 0 : 1
-        );
-
-        // lights only need to be passed for phong shading
-
+        // if we have a texture, bind it and set a flag telling the fragment shader to use the texture
         if (this.material === "phong") {
-            const pointLights = this.getSceneRoot().getPointLights();
-            const spotLights = this.getSceneRoot().getSpotLights();
-
-            const maxLights = 10;
-            // just grab the first 10
-            const spotLightCount = Math.min(spotLights.length, maxLights);
-            const pointLightCount = Math.min(pointLights.length, maxLights);
-
-            this.gl.uniform1i(
-                this.gl.getUniformLocation(this.#shaderProgram, "u_spotLightCount"),
-                spotLightCount
-            );
-
-            // to fill a uniform that is an array of a struct we need to do it one property at a time
-            for (let i = 0; i < spotLightCount; i++) {
-                const spotLight = spotLights[i];
-                this.gl.uniformMatrix4fv(
-                    this.gl.getUniformLocation(this.#shaderProgram, `u_spotLights[${i}].worldTransform`),
-                    false,
-                    spotLight.getWorldTransform().toArray()
-                );
-                this.gl.uniform4fv(
-                    this.gl.getUniformLocation(this.#shaderProgram, `u_spotLights[${i}].color`),
-                    spotLight.color.toArray()
-                );
-                this.gl.uniform1f(
-                    this.gl.getUniformLocation(this.#shaderProgram, `u_spotLights[${i}].innerCutoffAngle`),
-                    spotLight.innerCutoffAngleDegrees
-                );
-                this.gl.uniform1f(
-                    this.gl.getUniformLocation(this.#shaderProgram, `u_spotLights[${i}].outerCutoffAngle`),
-                    spotLight.outerCutoffAngleDegrees
-                );
+            const texture = this.gl.textures.get(this.texture);
+            if (texture) {
+                this.gl.bindTexture(this.gl.TEXTURE_2D, texture);
+                this.gl.uniform1i(shaderProgram.uniforms.u_useTexture, 1);
+            } else {
+                this.gl.bindTexture(this.gl.TEXTURE_2D, null);
+                this.gl.uniform1i(shaderProgram.uniforms.u_useTexture, 0);
             }
-
-            // now pack the point lights
-
-            this.gl.uniform1i(
-                this.gl.getUniformLocation(this.#shaderProgram, "u_pointLightCount"),
-                pointLightCount
-            );
-
-            for (let i = 0; i < pointLightCount; i++) {
-                const pointLight = pointLights[i];
-                this.gl.uniformMatrix4fv(
-                    this.gl.getUniformLocation(this.#shaderProgram, `u_pointLights[${i}].worldTransform`),
-                    false,
-                    pointLight.getWorldTransform().toArray()
-                );
-                this.gl.uniform4fv(
-                    this.gl.getUniformLocation(this.#shaderProgram, `u_pointLights[${i}].color`),
-                    pointLight.color.toArray()
-                );
-            }
-
-            // pass an ambient light color (just handling one for now)
-            const ambientLightColor = this.getSceneRoot().getAmbientLights()[0].color;
-            this.gl.uniform4fv(
-                this.gl.getUniformLocation(this.#shaderProgram, "u_ambientLightColor"),
-                ambientLightColor.toArray()
-            );
         }
-
-        // let's now pass the view matrix in as a uniform
-        // the view matrix is the inverse of the camera's transform matrix
-        // let's assume the scene has a camera
-        // there might be multiple cameras but one of them will be considered active
-        // there might also be no cameras in which case we'll need to make one
-        const camera = this.getSceneRoot().getActiveCamera();
-        const cameraWorldTransform = camera.getWorldTransform();
-        const viewMatrix = cameraWorldTransform.toInverse();
-
-        this.gl.uniformMatrix4fv(
-            this.gl.getUniformLocation(this.#shaderProgram, "u_viewMatrix"),
-            false,
-            viewMatrix.toArray()
-        );
-
-        // we also should pass the camera's transform since it's needed to calculate the specular
-        if (this.material === "phong") {
-            this.gl.uniformMatrix4fv(
-                this.gl.getUniformLocation(this.#shaderProgram, "u_cameraWorldTransform"),
-                false,
-                cameraWorldTransform.toArray()
-            );
-        }
-
-        // also pass in the projection matrix
-        const aspectRatio = this.gl.canvas.width / this.gl.canvas.height;
-        this.gl.uniformMatrix4fv(
-            this.gl.getUniformLocation(this.#shaderProgram, "u_projectionMatrix"),
-            false,
-            camera.getPerspective(aspectRatio).toArray()
-        );
 
         // let's pass an object color uniform
-
-        const colorUniformLocation = this.gl.getUniformLocation(this.#shaderProgram, "u_objectColor");
-        this.gl.uniform4fv(colorUniformLocation, this.color.toArray());
+        this.gl.uniform4fv(shaderProgram.uniforms.u_objectColor, this.color.toArray());
 
         // let's pass this object's transform matrix
-        this.gl.uniformMatrix4fv(
-            this.gl.getUniformLocation(this.#shaderProgram, "u_objectWorldTransform"),
-            false,
-            this.getWorldTransform().toArray()
-        );
+        this.gl.uniformMatrix4fv(shaderProgram.uniforms.u_objectWorldTransform, false, this.getWorldTransform().toArray());
 
         // now finally draw
         // the count is the number of indices, unsigned short is the type of the indices (Uint16)
@@ -202,13 +96,6 @@ export class SceneObject extends SceneNode {
             this.gl.drawElements(this.gl.TRIANGLES, this.indicesCount, this.gl.UNSIGNED_SHORT, 0);
         } else if (this.material  === "line") {
             this.gl.drawElements(this.gl.LINES, this.indicesCount, this.gl.UNSIGNED_SHORT, 0);
-        }
-
-        const now = performance.now();
-        const delta = now - then;
-        if (delta > maxTime) {
-            maxTime = delta;
-            // console.log(maxTime);
         }
 
         // draw children

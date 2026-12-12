@@ -59,7 +59,9 @@ for (const textureItem of textureIndex) {
 }
 
 // now we need to give a scene access to these shaders and textures
-// let's just inject them into the SceneRoot when creating it
+// let's attach the maps right to the gl object
+gl.shaderPrograms = shaderPrograms;
+gl.textures = textures;
 
 
 // fetch a list of scenes
@@ -94,8 +96,6 @@ async function loadScene(fileName) {
     }
     if (sceneRoot) {
         activeScene = sceneRoot;
-        sceneRoot.setShaderPrograms(shaderPrograms);
-        sceneRoot.setTextures(textures);
         sceneRoot.activate();
     }
 }

@@ -50,154 +50,8 @@ export function createProgram(gl, vertexShader, fragmentShader) {
         program.attributes = {};
         program.uniforms = {};
 
-        // let's do the attributes first, they will be simpler since there shouldn't be structs or arrays
-        const attributeCount = gl.getProgramParameter(program, gl.ACTIVE_ATTRIBUTES);
-        for (let i = 0; i < attributeCount; i++) {
-            const attributeInfo = gl.getActiveAttrib(program, i);
-            // use the name to get the attribute location, then save the location
-            const name = attributeInfo.name;
-            const attributeLocation = gl.getAttribLocation(program, name);
-            // enable the attribute
-            gl.enableVertexAttribArray(attributeLocation);
-            program.attributes[name] = attributeLocation;
-            // then access with: program.attributes.name
-        }
-
-        // now do uniforms, these could be arrays or structs or neither
-        const uniformCount = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
-        for (let i = 0; i < uniformCount; i++) {
-            const uniformInfo = gl.getActiveUniform(program, i);
-            // contains size (array length), type, name
-
-            // there won't be a uniform for an array or struct, we will just see uniforms for each child of the array or member of the struct
-
-            // note: we need to handle arrays of struct instances
-            // name format: lights[0].color
-            // so for this case we need there to be an array at program.uniforms.lights
-            // each element of program.uniforms.lights needs to be an object mapping property name to uniform location like: program.uniforms.lights[i].color
-
-            // I guess there could also be a struct of arrays like program.uniforms.scene.lights[i].color
-
-            // can we do random indexing into an array in js?
-            // I think that the uniforms should appear in array order, in fact there is no reason why they wouldn't
-            // so we can probably just do array.push
-
-            // when we encounter a "." or "[" we need to then loop through the string to find further instances of "." or "["
-            // we could also just put each name through a loop, in fact let's do that
-
-            // okay these are the actual rules from the docs:
-            // and this is about what appears in the gl.getActiveUniform list
-
-            // single basic type: one entry with the name of the uniform
-            // array of basic type: one entry with the name of the uniform suffixed with [0]
-                // this means an array of a basic type will only show up once in a loop of gl.getActiveUniform
-                // we have to loop through the other members of the array and get the uniform location using the name, so the uniform location exists for these other members but they aren't considered an "active uniform"
-            // struct: one entry for each member of the struct
-            // array of struct or array: one entry for each member of the array
-
-            // these rules mean that uniform.type will always be one of the basic types, we will never get an entry here representing an array or struct itself
-
-            // okay so those are the cases that we need to handle
-            // how to identify each case
-
-            // also I think to summarize the rules: every uniform outlet with a basic type gets a uniform location (gl.getUniformLocation), container objects like structs and arrays may or may not get a uniform location, but it doesn't matter because we can only set the value of basic types, only uniform outlets with a basic type are consided an active uniform (gl.getActiveUniform), only the first entry of a basic array is considered an active uniform
-            // so the set from gl.getActiveUniform is a subset of gl.getUniformLocation, which only has outlets
-
-            // alright that's enough info to make this work
-
-            // now let's design this algorithm
-            // uniformInfo.name, type, and size will be needed in every iteration
-            // I think we just need to look at the end of the name to figure out what this is
-            // I think the end of a name will either be a property string or [0]
-            // so we can identify that case by checking that the name ends in [0]
-
-            // I think in all other cases we can just walk the path and make the objects or arrays as needed
-            // there could be nested arrays
-            // we could walk the path by splitting the whole string by "."
-            // then, the path subitems are guarenteed to be an object or array
-            // if a path subitem contains "[" then the subitem can be further broken down into an array and its children
-            // that's the whole algo
-            // let's code
-
-
-            // split into main parts
-            const dotParts = uniformInfo.name.split(".");
-            // now walk the path, building all directories along the way
-            // don't handle internal arrays yet, assume just structs for now
-
-            // we could do all the parts before the end, then handle the last part specially
-
-            let prevObj = program.uniforms;
-            for (let dotPartIndex = 0; dotPartIndex < dotParts.length - 1; dotPartIndex++) {
-                const dotPart = dotParts[dotPartIndex];
-                // let's handle the case where part is an array entry
-                // there is the possibility where part indexes into multiple arrays like:
-                // arr[0][0][0]
-                // in that case we would do prevObj["arr"] = []
-
-                // we could do another for loop inside of here, first splitting part into more parts via "["
-                // we know the first item is an array and the following parts are indexes into a series of subarrays
-                // we also know the last part is an object
-                const bracketParts = dotPart.split("[");
-
-                if (bracketParts.length === 1) {
-                    // normal case
-                    // first check if object already exists
-                    if (!prevObj[dotPart]) {
-                        prevObj[dotPart] = {};
-                    }
-                    prevObj = prevObj[dotPart];
-                } else {
-                    // ["arr", "0]", "0]", "0]"]
-                    // handle the first part specially
-                    const firstBracketPart = bracketParts[0];
-                    if (!prevObj[firstBracketPart]) {
-                        prevObj[firstBracketPart] = [];
-                    }
-                    prevObj = prevObj[firstBracketPart];
-                    // now loop through the parts before the last part
-                    // this only runs when bracketParts.length >= 3
-                    for (let i = 1; i < bracketParts.length - 1; i++) {
-                        const bracketPart = bracketParts[i];
-                        // there is an "]" at the end bracketPart, remove it
-                        const arrIndex = bracketPart.slice(0, -1); // cut off last character
-                        // we don't need to convert this to a number, we can index into an array using a number string
-
-                        // reach into prevObj which is an array using arrIndex
-                        if (!prevObj[arrIndex]) {
-                            prevObj[arrIndex] = []; // this is another array
-                        }
-                        prevObj = prevObj[arrIndex];
-                    }
-
-                    // handle the last part specially
-                    // make the last part an object
-                    const lastBracketPart = bracketParts.at(-1);
-                    const arrIndex = lastBracketPart.slice(0, -1); // remove "]"
-                    if (!prevObj[arrIndex]) {
-                        prevObj[arrIndex] = {};
-                    }
-                    prevObj = prevObj[arrIndex];
-
-                }
-            }
-
-            // now we have one last part, it's either a simple property or it ends with [0] so its the start of an array
-            // we can just check if it ends with [0]
-            const lastDotPart = dotParts.at(-1);
-            if (lastDotPart.endsWith("[0]")) {
-                // this could be another stupid case with arr[][][][]
-                // we should handle this above
-            } else {
-                prevObj[lastDotPart] = gl.getUniformLocation(program, uniformInfo.name);
-            }
-
-            // now we're at the end of the parts, prevObj is a reference to an empty object
-            // we'll set it to the result of gl.getUniformLocation
-            prevObj = gl.getUniformLocation(program, uniformInfo.name);
-
-
-        }
+        parseAttributeLocations(gl, program);
+        parseUniformLocations(gl, program);
 
         return program;
     }
@@ -206,6 +60,116 @@ export function createProgram(gl, vertexShader, fragmentShader) {
     alert("shader linking error: " + gl.getProgramInfoLog(program));
 
     gl.deleteProgram(program);
+}
+
+export function parseAttributeLocations(gl, program) {
+    const attributeCount = gl.getProgramParameter(program, gl.ACTIVE_ATTRIBUTES);
+    for (let i = 0; i < attributeCount; i++) {
+        const attributeInfo = gl.getActiveAttrib(program, i);
+        // use the name to get the attribute location, then save the location
+        const name = attributeInfo.name;
+        const attributeLocation = gl.getAttribLocation(program, name);
+        // enable the attribute
+        gl.enableVertexAttribArray(attributeLocation);
+        program.attributes[name] = attributeLocation;
+    }
+}
+
+// this could be done in a cleaner way
+// recursively would be cleaner
+export function parseUniformLocations(gl, program) {
+    const uniformCount = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < uniformCount; i++) {
+        const uniformInfo = gl.getActiveUniform(program, i);
+        // contains size (array length), type, name
+        // uniformInfo.name could be something like scene.things[3][4].colors[0][4][4].blue.red
+        // or scene.red[0]
+        // but probably it will be something like u_cameraPos
+        // but it could be u_spotLights[5].worldTransform
+        // I am trying to handle all cases here
+
+        // start by splitting everything with a dot as the delimeter
+        // then we're going to walk the name from start to end like a path, creating directories along the way as needed
+        const dotParts = uniformInfo.name.split(".");
+
+        // keep a reference to the previous directory in the chain
+        let prevObj = program.uniforms;
+
+        // iterate through each dot part
+        for (let dotPartIndex = 0; dotPartIndex < dotParts.length; dotPartIndex++) {
+            // a dot part could look like: thing
+            // or it could look like: thing[3][4][0]
+            const dotPart = dotParts[dotPartIndex];
+
+            // split the dot part into bracket parts, using "[" as the delimeter
+            // this will make something like: ["thing", "3]", "4]", "0]"]
+            const bracketParts = dotPart.split("[");
+
+            if (bracketParts.length === 1) {
+                // if there is only one bracket part, that means there were no brackets
+                if (!prevObj[dotPart]) {
+                    // declare that this dot part is a property of the previous object
+                    prevObj[dotPart] = {};
+                }
+                prevObj = prevObj[dotPart];
+
+                // if this was the last dot part, we're at the end of the name
+                // the whole name is used to look up the uniform location
+                if (dotPartIndex === dotParts.length - 1) {
+                    prevObj = gl.getUniformLocation(program, uniformInfo.name);
+                }
+            } else {
+                // if there are multiple bracket parts, we will be making at least one array
+                // handle the first part specially, this is like "thing", make it an array
+                const firstBracketPart = bracketParts[0];
+                if (!prevObj[firstBracketPart]) {
+                    prevObj[firstBracketPart] = [];
+                }
+                prevObj = prevObj[firstBracketPart];
+
+                // now loop through the parts prior the last part
+                for (let i = 1; i < bracketParts.length - 1; i++) {
+                    // this is like "3]"
+                    const bracketPart = bracketParts[i];
+                    // chop off the "]" to make "3"
+                    const arrIndex = bracketPart.slice(0, -1);
+                    // index into the previous array
+                    if (!prevObj[arrIndex]) {
+                        prevObj[arrIndex] = [];
+                    }
+                    prevObj = prevObj[arrIndex];
+                }
+
+                // now handle the last bracket part
+                if (dotPartIndex === dotParts.length - 1) {
+                    // we're at the end of bracketParts and the end of dotParts
+                    // that means we've reached a basic array
+                    // this last bracket part must be equal to "0]"
+
+                    // uniformInfo.size tells us how long this array is
+                    // loop through, grabbing the uniform location
+                    for (let indexIntoBasicArray = 0; indexIntoBasicArray < uniformInfo.size; indexIntoBasicArray++) {
+                        // this will be like:
+                        // scene.thing.red.blue[0]
+                        // scene.thing.red.blue[1]
+                        // scene.thing.red.blue[2]
+                        // ...
+                        const name = `${uniformInfo.name.slice(0, -3)}[${indexIntoBasicArray}]`;
+                        prevObj[indexIntoBasicArray] = gl.getUniformLocation(program, name);
+                    }
+                } else {
+                    // we're at the end of bracketParts but not the end of dotParts
+                    const lastBracketPart = bracketParts.at(-1);
+                    const arrIndex = lastBracketPart.slice(0, -1); // remove "]"
+                    // index into the previous array, just setting this to an empty object
+                    if (!prevObj[arrIndex]) {
+                        prevObj[arrIndex] = {};
+                    }
+                    prevObj = prevObj[arrIndex];
+                }
+            }
+        }
+    }
 }
 
 export async function loadTexture(gl, url) {

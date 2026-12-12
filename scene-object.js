@@ -24,14 +24,9 @@ export class SceneObject extends SceneNode {
     }
 
     setUp() {
-        // lets make a VAO
-        // we need access to the shader program here
-        // this node may not have a valid scene root
-        // we should instead get shaders and textures through the gl object
-
         const shader = this.gl.shaderPrograms.get(this.material);
 
-        // we need our VAO to wrap the gl.vertexAttribPointer calls
+        // create a VAO, wrapping our attribute allocations
         this.#vertexArrayObject = this.gl.createVertexArray();
         this.gl.bindVertexArray(this.#vertexArrayObject);
 
@@ -39,37 +34,34 @@ export class SceneObject extends SceneNode {
         const vertexBuffer = this.gl.createBuffer();
         this.gl.bindBuffer(this.gl.ARRAY_BUFFER, vertexBuffer);
         this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array(this.vertices), this.gl.STATIC_DRAW);
+        this.gl.enableVertexAttribArray(shader.attributes.a_position); // it's required that you enable the attribute within the VAO sandwich
         this.gl.vertexAttribPointer(shader.attributes.a_position, 3, this.gl.FLOAT, false, 0, 0);
 
         if (this.material === "phong") {
             const normalBuffer = this.gl.createBuffer();
             this.gl.bindBuffer(this.gl.ARRAY_BUFFER, normalBuffer);
             this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array(this.normals), this.gl.STATIC_DRAW);
+            this.gl.enableVertexAttribArray(shader.attributes.a_normal);
             this.gl.vertexAttribPointer(shader.attributes.a_normal, 3, this.gl.FLOAT, false, 0, 0);
         }
-        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, null);
-
-        this.gl.bindVertexArray(null);
 
         this.#indexBuffer = this.gl.createBuffer();
-        this.gl.bindBuffer(this.gl.ELEMENT_ARRAY_BUFFER, this.#indexBuffer);
+        this.gl.bindBuffer(this.gl.ELEMENT_ARRAY_BUFFER, this.#indexBuffer); // this has to be bound within the VAO sandwich
         this.gl.bufferData(this.gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(this.indices), this.gl.STATIC_DRAW);
-        this.gl.bindBuffer(this.gl.ELEMENT_ARRAY_BUFFER, null);
+
+        this.gl.bindVertexArray(null);
     }
 
     draw() {
         if (!this.isVisible) return;
 
-        // bind all attributes by binding the VAO
-        this.gl.bindVertexArray(this.#vertexArrayObject);
-
-        // bind our indices which are instructions for how to pull attributes from our VAO
-        this.gl.bindBuffer(this.gl.ELEMENT_ARRAY_BUFFER, this.#indexBuffer);
-
         // bind the shader program we're using
         // program has to be bound before uniforms can be set
         const shaderProgram = this.gl.shaderPrograms.get(this.material);
         this.gl.useProgram(shaderProgram);
+
+        // bind all attributes plus indices by binding the VAO
+        this.gl.bindVertexArray(this.#vertexArrayObject);
 
         // if we have a texture, bind it and set a flag telling the fragment shader to use the texture
         if (this.material === "phong") {

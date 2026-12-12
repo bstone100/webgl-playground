@@ -73,6 +73,7 @@ export function parseAttributeLocations(gl, program) {
         const name = attributeInfo.name;
         const attributeLocation = gl.getAttribLocation(program, name);
         // enable the attribute
+        // warning: VAO requires you to re-enable this during setup of the VAO
         gl.enableVertexAttribArray(attributeLocation);
         program.attributes[name] = attributeLocation;
     }

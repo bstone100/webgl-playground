@@ -102,11 +102,11 @@
   - [ ] when you scrub to a time in the timeline, and then you change an object's transform using a manipulator, that should add or update the keyframe at that time for that object, probably
 - [x] add an fps counter
 - [ ] do some profiling, see what is slowest
-  - [ ] I suspect we are not efficiently feeding info to the shaders
-    - [ ] see if we should use VBO
+  - [x] I suspect we are not efficiently feeding info to the shaders
+    - [x] see if we should use VBO
     - [ ] investigate the most optimized approach for shading large amounts of objects
-    - [ ] it seems like we should only need to load a pair of vertex/fragment shaders once
-        - [ ] refactor code to make only one instance of shader programs and textures
+    - [x] it seems like we should only need to load a pair of vertex/fragment shaders once
+        - [x] refactor code to make only one instance of shader programs and textures
   - [ ] we are probably doing many unnecessary matrix operations per frame
     - [ ] we can optimize Mat4.times to do no op if either operand is identity
     - [ ] we should be caching the result of getWorldTransform(), at least during one frame
@@ -209,7 +209,9 @@ I don't think gl.useProgram is intertwined with the VAO, meaning I think you cou
 
 Okay so since our scenes will use the same shaders, the shaders should be independent of the scenes. We could have a shader manager created in main.js, I don't really want to do a singleton manager pattern though for this app. What are some alternative ways we could manage shaders. We need to be able to access them from SceneObject.draw. I am thinking we should inject a list of shader and texture references into a SceneRoot when we make the SceneRoot and then SceneObjects can reach into the SceneRoot to grab their shader and texture. No need for singleton managers, we can have top level lists in main.js and load shaders and textures from an index json file like we do for scenes.
 
-Apparently the correct shader program has to be bound (gl.useProgram) before any uniforms can be set 
+Apparently the correct shader program has to be bound (gl.useProgram) before any uniforms can be set.
+
+gl.enableVertexAttribArray has to be called within the VAO sandwich, otherwise the VAO will remember the attributes as being not enabled, even if you previously enabled them.
 
 
 I feel like we need to separate all gl calls into a few categories:

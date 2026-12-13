@@ -17,7 +17,8 @@ export class Walls extends SceneNode {
             roomWidth = 10,
             roomHeight = 10,
             roomDepth = 10,
-            color
+            color,
+            isObstacle,
         } = props;
 
         this.wallThickness = wallThickness;
@@ -83,7 +84,9 @@ export class Walls extends SceneNode {
             parent: this
         }, gl);
 
+        // set these properties recursively
         this.setColor(color);
+        this.setObstacle(isObstacle);
     }
 
     walls() {

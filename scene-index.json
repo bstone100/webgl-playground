@@ -1,5 +1,9 @@
 [
   {
+    "name": "Paddle Ball",
+    "file": "paddle-ball.js"
+  },
+  {
     "name": "Sphere Collision",
     "file": "sphere-collision.js"
   },

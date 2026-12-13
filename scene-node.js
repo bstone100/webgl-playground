@@ -36,6 +36,7 @@ export class SceneNode {
             color = new Color({r: 1, g: 0, b: 0, a: 1}),
             isSelectable = true,
             isResponsiveToPhysics = false,
+            isObstacle = false,
             children = [],
             parent = null
         } = props;
@@ -76,6 +77,7 @@ export class SceneNode {
         this.color = color;
         this.isSelectable = isSelectable;
         this.isResponsiveToPhysics = isResponsiveToPhysics;
+        this.isObstacle = isObstacle;
 
         this.children = [];
         for (const child of children) {
@@ -173,6 +175,13 @@ export class SceneNode {
         this.color = new Color(color);
         for (const child of this.children) {
             child.setColor(color);
+        }
+    }
+
+    setObstacle(isObstacle) {
+        this.isObstacle = isObstacle;
+        for (const child of this.children) {
+            child.setObstacle(isObstacle);
         }
     }
 
@@ -438,7 +447,11 @@ export class SceneNode {
         }
 
         if (!intersected) {
-            for (const plane of [...this.getSceneRoot().getWalls().walls(), this.getSceneRoot().getGround()]) {
+            // let's query the scene for obstacles and then filter the obstacles for "planes"
+            // let's assume for now that all obstacles are planes
+            const planes = this.getSceneRoot().getObstacles();
+
+            for (const plane of planes) {
                 const {
                     intersects,
                     newLinearVelocity,

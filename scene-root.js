@@ -153,6 +153,12 @@ export class SceneRoot extends SceneNode {
         }
     }
 
+    detectSubtreeCollisions() {
+        if (this.#isStarted && !this.#isPaused) {
+            super.detectSubtreeCollisions();
+        }
+    }
+
     // let's set the uniforms that are global for this scene here
     // namely the lights and cameras
     // this is called every frame
@@ -290,6 +296,28 @@ export class SceneRoot extends SceneNode {
         return spheres;
     }
 
+    // I need to come up with some efficient ways of making queries like this
+    // it may be that we should just be caching the result of this function and invalidating the cache as needed
+    // but that's still not the most efficient
+    // the most efficient thing we can do is to be maintaining these lists from the beginning and adding to them or removing from them any time a node's property value changes or a node is created or deleted
+    getObstacles() {
+        const obstacles = [];
+
+        function pushIfObstacle(sceneNode) {
+            // we don't want to put container nodes into this list
+            if (sceneNode.isObstacle && sceneNode.isSceneObject()) {
+                obstacles.push(sceneNode);
+            }
+            for (const child of sceneNode.children) {
+                pushIfObstacle(child);
+            }
+        }
+
+        pushIfObstacle(this);
+
+        return obstacles;
+    }
+
     showGrid() {
         if (!this.#grid) {
             this.#grid = new Grid2({
@@ -338,6 +366,7 @@ export class SceneRoot extends SceneNode {
                 height,
                 translationMatrix: Mat4.translate({y: yPos}),
                 isSelectable: false,
+                isObstacle: true,
                 color: Color.white,
                 parent: this
             }, this.gl);
@@ -367,6 +396,7 @@ export class SceneRoot extends SceneNode {
                 translationMatrix: Mat4.translate({y: size / 2}),
                 color: Color.white,
                 isSelectable: false,
+                isObstacle: true,
                 parent: this
             }, this.gl);
         }

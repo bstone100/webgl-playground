@@ -112,6 +112,11 @@
     - [ ] we should be caching the result of getWorldTransform(), at least during one frame
         - [ ] the value could get changed within frames, but it should still be cached
   - [ ] matrix multiply is taking the most self time, as was to be expected
+  - [ ] I notice when I leave gravity spheres running for a while, the fps starts to go down after a while, and then it fluctuates in cycles
+    - [ ] I wonder if this is due to garbage collection cycles, since we probably create a bunch of garbage every frame with our extensive usage of classes
+- [ ] add a paddle that the user can control and balls can bounce off of
+  - [ ] could start with a flat box that the user can move around the xz plane within a boundary using their mouse
+  - [ ] we will need there to be a new control mode during game mode where the camera is moved differently and the inputs can do their own thing
 
 ## Bugs
 
@@ -262,12 +267,18 @@ I feel like we need to separate all gl calls into a few categories:
   gl.bindTexture
   gl.uniformMatrix4fv etc. for object properties like model matrix and color
   gl.drawElements
+  
+
+I wonder if somehow I've made the performance worse because I hear my fan spinning louder on the most basic scenes whereas that wasn't happening before the refactor.
 
 
 
+### Paddle Ball Notes
 
+ping pong ball: 40 mm diameter, 2.7 g mass
+ping pong paddle: around 25 cm x 15 cm x 16 mm
 
-
+We need some more clear indicators that the game has started. Let's make the buttons' disabled status be useful, and then let's add a message at the top saying the game has started or hasn't started yet. And make sure we're not doing collision detection whent the game hasn't started yet.
 
 
 

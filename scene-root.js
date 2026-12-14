@@ -67,6 +67,10 @@ export class SceneRoot extends SceneNode {
         return this.#isStarted;
     }
 
+    isPaused() {
+        return this.#isPaused;
+    }
+
     getCurrentTime() {
         return this.#currentTime;
     }

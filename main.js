@@ -153,22 +153,55 @@ homeButton.addEventListener("click", () => {
 const startButton = document.querySelector("#start-button");
 startButton.addEventListener("click", () => {
     activeScene.start();
+    updateButtonsEnabled();
 });
 
 const pauseButton = document.querySelector("#pause-button");
 pauseButton.addEventListener("click", () => {
     activeScene.pause();
+    updateButtonsEnabled();
 });
 
 const resumeButton = document.querySelector("#resume-button");
 resumeButton.addEventListener("click", () => {
     activeScene.resume();
+    updateButtonsEnabled();
 });
 
 const resetButton = document.querySelector("#reset-button");
 resetButton.addEventListener("click", () => {
     activeScene.reset();
+    updateButtonsEnabled();
 });
+
+function disableElement(element) {
+    element.setAttribute("disabled", "");
+}
+
+function enableElement(element) {
+    element.removeAttribute("disabled");
+}
+
+function updateButtonsEnabled() {
+    if (!activeScene.isStarted()) {
+        enableElement(startButton);
+        disableElement(pauseButton);
+        disableElement(resumeButton);
+        disableElement(resetButton);
+    } else {
+        disableElement(startButton);
+        if (!activeScene.isPaused()) {
+            enableElement(pauseButton);
+            disableElement(resumeButton);
+        } else {
+            disableElement(pauseButton);
+            enableElement(resumeButton);
+        }
+        enableElement(resetButton);
+    }
+}
+
+updateButtonsEnabled();
 
 // zoom the camera towards or away from the part of the scene under the cursor
 canvas.addEventListener("wheel", event => {

@@ -27,6 +27,7 @@ export class SceneRoot extends SceneNode {
     #activationTime = null; // time when this scene was loaded
     #deltaTime = 0; // time since previous frame
     #elapsedTime = 0; // total delta time since since start of game
+    #currentCameraMode = "editor";
 
     constructor(props, gl) {
         super(props);
@@ -35,13 +36,37 @@ export class SceneRoot extends SceneNode {
             gridVisible = true,
             axesVisible = true,
             groundVisible = false,
-            wallsVisible = false
+            wallsVisible = false,
+            cameraMode = "editor" // options: editor, first-person, this is the in-game mode
         } = props;
 
         this.gridVisible = gridVisible;
         this.axesVisible = axesVisible;
         this.groundVisible = groundVisible;
         this.wallsVisible = wallsVisible;
+
+        // what is camera mode?
+        // camera mode is how the controls for the camera work
+        // editor mode:
+            // hold left mouse button and drag mouse to rotate camera around sphere
+            // hold right mouse button and drag mouse to pan camera on local Y and X axis
+            // scroll mouse wheel to zoom camera on local Z axis
+        // first person mode:
+            // drag mouse to change orientation of camera, don't translate camera
+            // click AWS, or D to move some small amount forward, backward, left, or right on the xz plane or ground, relative to the camera's orientation
+                // that means if the camera is at (1,1,1) with Z basis vector (1,1,1), then camera is looking at (0,0,0), so W will move forward on the xz plane diagonally to a new translation like (.9,1,.9), S would move back to (1,1,1), A and D will move the camera along its local X axis. W and S move the camera along a vector that you could obtain by taking the cross product of the local X axis and the world up vector.
+            // hold AWS, or D to move continuously in some direction
+                // we need to test if the key event listener fires repeatedly while held down, or if we need to track ourselves how long the key has been held down
+            // AWSD movement could be done using single shot animations or by applying impulses to the camera
+                // animation is easier, I think we should start with that, and then revisit this if/when we add jumping
+            // the camera/player should be responsive to physics, including gravity, but for now let's not make it responsive to physics
+            // the player should be able to walk on non flat surfaces, like uneven terrain, but we'll get to that later
+            // we could move camera code here, but we don't want to make duplicate event listeners on the canvas and window, so let's leave the event listener setup at least in main.js, we could move the logic here though
+            // mouse wheel scroll does nothing in this mode, holding mouse button does nothing yet in this mode
+
+        // we may want to treat this as a desired camera mode but have a separate "active" camera mode private property, meaning for example that before the game starts, we may want the scene to be in editor camera mode, but during the game it's fps mode, but maybe when menus are pulled up its back to editor mode, or at least cursor mode.
+
+        this.cameraMode = cameraMode;
 
         this.gl = gl;
 
@@ -91,6 +116,10 @@ export class SceneRoot extends SceneNode {
         return this.#elapsedTime;
     }
 
+    getCameraMode() {
+        return this.#currentCameraMode;
+    }
+
     // this is called when this scene is set to be the active scene
     activate() {
         this.#activationTime = performance.now();
@@ -104,6 +133,7 @@ export class SceneRoot extends SceneNode {
             this.#elapsedTime = 0;
             this.#isStarted = true;
             this.#isPaused = false;
+            this.#currentCameraMode = this.cameraMode;
         }
     }
 
@@ -111,12 +141,14 @@ export class SceneRoot extends SceneNode {
     pause() {
         if (this.#isStarted && !this.#isPaused) {
             this.#isPaused = true;
+            this.#currentCameraMode = "editor";
         }
     }
 
     resume() {
         if (this.#isStarted && this.#isPaused) {
             this.#isPaused = false;
+            this.#currentCameraMode = this.cameraMode;
         }
     }
 
@@ -126,6 +158,7 @@ export class SceneRoot extends SceneNode {
         this.#startTime = null;
         this.#isPaused = false;
         this.#isStarted = false;
+        this.#currentCameraMode = "editor";
 
         this.resetMotionVariables();
     }

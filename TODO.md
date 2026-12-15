@@ -117,6 +117,10 @@
 - [ ] add a paddle that the user can control and balls can bounce off of
   - [ ] could start with a flat box that the user can move around the xz plane within a boundary using their mouse
   - [ ] we will need there to be a new control mode during game mode where the camera is moved differently and the inputs can do their own thing
+- [ ] add first person camera mode
+  - [ ] use AWSD for moving and mouse to aim camera, you walk in the direction of the camera
+  - [ ] hold shift to run, space to jump, c to crouch
+  - [ ] you should only be able to walk on the ground or xz plane
 
 ## Bugs
 
@@ -316,7 +320,7 @@ Here is an idea building off the previous idea, what if instead of a sphere, we 
 
 I think at this point we have laid out a lot of ideas, some better than others, and it may be best to now start implementing some of them and see what feels the best. We can iteratively make an arm, joint by joint. Before we do that, we need a first person control mode, where you can move with AWSD, look around with the mouse, and you need to walk on the ground, also jumping, crouching, and proning could be added later. We should probably represent the player in 3D space with a skeleton, and walking around would ideally have the skeleton walk too. But the full skeleton is not necessary at this point, we can just keep the camera at a constant height so that we walk on the xz plane or the ground. Then we'll add an arm, then we can start working on control for the arm. Then we put a paddle in the hand, then we hit a ball with the paddle. 
 
-
+Note: some shooter games like I think rainbow 6 siege have a lean mechanic where you can roll the camera about the Z axis a small amount when aimed down the scope of a gun, or to peak around a door or wall, I think. I think this is usually done with a fixed amount of roll that you can activate by holding some button.
 
 
 

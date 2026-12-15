@@ -100,7 +100,10 @@ async function loadScene(fileName) {
     }
 }
 
-selectSceneElement.addEventListener("change", handleSceneSelectionChange);
+selectSceneElement.addEventListener("change", async () => {
+    await handleSceneSelectionChange();
+    updateButtonsEnabled();
+});
 
 // load the user's saved scene
 const selectedScene = localStorage.getItem("selectedScene");
@@ -150,22 +153,46 @@ homeButton.addEventListener("click", () => {
     });
 });
 
+
+async function updatePointerLock() {
+    // activate pointer lock on the canvas if the scene is set to fps mode
+    if (activeScene.isStarted() && !activeScene.isPaused() && activeScene.getCameraMode() === "first-person" && document.pointerLockElement !== canvas) {
+        // this can throw errors if done too frequently
+        try {
+            await canvas.requestPointerLock({unadjustedMovement: true});
+        } catch (error) {
+            console.log(error.message);
+        }
+    }
+}
+
+document.addEventListener("pointerlockchange", () => {
+    if (!document.pointerLockElement) {
+        // notify scene that player has pressed escape
+        // they probably want the game to be paused which will update the camera mode, let's do that
+        handlePauseClicked();
+    }
+});
+
 const startButton = document.querySelector("#start-button");
-startButton.addEventListener("click", () => {
+startButton.addEventListener("click", async () => {
     activeScene.start();
     updateButtonsEnabled();
+    await updatePointerLock();
 });
 
 const pauseButton = document.querySelector("#pause-button");
-pauseButton.addEventListener("click", () => {
+function handlePauseClicked() {
     activeScene.pause();
     updateButtonsEnabled();
-});
+}
+pauseButton.addEventListener("click", handlePauseClicked);
 
 const resumeButton = document.querySelector("#resume-button");
-resumeButton.addEventListener("click", () => {
+resumeButton.addEventListener("click", async () => {
     activeScene.resume();
     updateButtonsEnabled();
+    await updatePointerLock();
 });
 
 const resetButton = document.querySelector("#reset-button");
@@ -206,6 +233,8 @@ updateButtonsEnabled();
 // zoom the camera towards or away from the part of the scene under the cursor
 canvas.addEventListener("wheel", event => {
     event.preventDefault(); // prevent the page from being scrolled
+
+    if (activeScene.getCameraMode() !== "editor") return;
 
     if (event.deltaY === 0 || event.deltaMode !== event.DOM_DELTA_PIXEL) return;
 
@@ -286,109 +315,192 @@ window.addEventListener("mousedown", event => {
     }
 });
 
+// for first person mode, how should we be handling the mouse move events?
+// I don't think we can use cursor position at all because that will fail when the cursor gets to the edge of the screen
+// meaning if the cursor is at the edge of the screen, we won't get useful deltas
+// krunker has the correct behavior which is that its using some form of global mouse deltas, not connected to cursor position
+// in a first person shooter, the gun itself becomes the pointer, meaning the -Z axis of the camera itself is the pointer, not the cursor position
+// in pc games you toggle between fps mode and cursor mode, so in the menus the cursor is used, whereas in the game the global deltas are used
+// let's figure out how to get global mouse deltas from the web api
+
+// okay great it is called the pointer lock API and it looks pretty simple to use
+// there is also the fullscreen API which we may want to use also later
+
+// here is how to use the pointer lock API:
+    // await canvas.requestPointerLock({unadjustedMovement: true});
+    // that turns off mouse acceleration
+    // document.pointerLockElement returns the canvas in this case
+    // document.exitPointerLock() exits pointer lock
+    // pointerlockchange event is dispatched to document when requestPointerLock or exitPointerLock is called or when the user presses escape on their keyboard
+    // then listen to mousemove events on some element and look at the movementX and movementY property of the event, those are the global deltas
+    // I'm not sure if it matters which element you listen to mousemove on, in the mdn example they listen to it on document, we could try that or see if it works on window or canvas
+
+// how should we activate pointer lock?
+// I think we should activate it when the game start button is pressed but only if the scene is set to first person camera mode. If the user presses escape during the game, pointer lock will be released automatically, then I think the user would need to click anywhere on the canvas to reactivate pointer lock. when the game ends we should release pointer lock, although it will be already released if the user pressed the reset button, but thinking for the future.
+
+// okay now that we've got pointer lock, let's handle those deltas while in fps mode
+
+
 window.addEventListener("mousemove", event => {
-    if (mouseButtonDown === -1) return;
+    // console.log(event);
+    // let's see if we get the global deltas here during pointer lock
+    // console.log(event.movementX, event.movementY);
+    // yes we do, perfect
 
-    const deltaX_px = event.clientX - prevMouseX; // so moving cursor right is +delta, left is -delta
-    const deltaY_px = event.clientY - prevMouseY; // moving cursor down is +delta, up is -delta
+    switch (activeScene.getCameraMode()) {
+        case "editor": {
+            if (mouseButtonDown === -1) return;
 
-    prevMouseX = event.clientX;
-    prevMouseY = event.clientY;
+            const deltaX_px = event.clientX - prevMouseX; // so moving cursor right is +delta, left is -delta
+            const deltaY_px = event.clientY - prevMouseY; // moving cursor down is +delta, up is -delta
 
-    if (deltaX_px === 0 && deltaY_px === 0) {
-        return;
-    }
+            prevMouseX = event.clientX;
+            prevMouseY = event.clientY;
 
-    switch (mouseButtonDown) {
-        // left mouse button
-        case 0: {
-            // need to map delta from px to radians
-            const deltaX_angle = deltaX_px * Math.PI / canvas.width;
-            const deltaY_angle = deltaY_px * Math.PI / canvas.height;
+            if (deltaX_px === 0 && deltaY_px === 0) {
+                return;
+            }
 
-            const camera = activeScene.getActiveCamera();
-            const currentPos = camera.getLocalTranslation();
+            switch (mouseButtonDown) {
+                // left mouse button
+                case 0: {
+                    // need to map delta from px to radians
+                    const deltaX_angle = deltaX_px * Math.PI / canvas.width;
+                    const deltaY_angle = deltaY_px * Math.PI / canvas.height;
 
-            // we need to take spherical coordinates relative to the point of rotation
+                    const camera = activeScene.getActiveCamera();
+                    const currentPos = camera.getLocalTranslation();
 
-            // first find the point of rotation
-            // build a ray and then find the intersection between the ray and the xz plane
+                    // we need to take spherical coordinates relative to the point of rotation
 
-            // bug: this can totally mess up the camera position if the camera Z basis vector is close to parallel with the xz plane
-            // we need to adjust our strategy
-            // there isn't anything really special about the xz plane here compared the xy and zy planes, except that scenes are usually laid out on the xz plane, so the camera is usually looking at the xz plane, close to the origin
+                    // first find the point of rotation
+                    // build a ray and then find the intersection between the ray and the xz plane
 
-            const rotationZ = camera.getLocalRotationMatrix().getRotationZ();
+                    // bug: this can totally mess up the camera position if the camera Z basis vector is close to parallel with the xz plane
+                    // we need to adjust our strategy
+                    // there isn't anything really special about the xz plane here compared the xy and zy planes, except that scenes are usually laid out on the xz plane, so the camera is usually looking at the xz plane, close to the origin
 
-            const ray = new Ray({
-                origin: currentPos,
-                direction: rotationZ
-            });
+                    const rotationZ = camera.getLocalRotationMatrix().getRotationZ();
 
-            // find t of intersection given that y = 0 on the xz plane
-            const t = -ray.origin.y / ray.direction.y;
+                    const ray = new Ray({
+                        origin: currentPos,
+                        direction: rotationZ
+                    });
 
-            // now find the hit point
-            const hitPoint = ray.at(t);
-            // const hitPoint = new Vec3;
+                    // find t of intersection given that y = 0 on the xz plane
+                    const t = -ray.origin.y / ray.direction.y;
 
-            // now use the hitPoint as the origin of rotation
-            // that means we need to adjust currentPos by hitPoint before using the spherical functions
-            // and afterward do the reverse adjustment
-            // in general, what we are doing is defining a new local coordinate system with origin at hitPoint and default rotation
-            // we need to convert currentPos from world coordinates to the local system by doing localSystemTransform.inverse * currentPos
-            // then use spherical coordinates in local space, and when we're doing, convert back to world with localSystemTransform * currentPos
+                    // now find the hit point
+                    const hitPoint = ray.at(t);
+                    // const hitPoint = new Vec3;
 
-            // doing this is a shortcut, we can skip doing an inverse matrix and matrix multiplication because we're not changing the rotation
-            const currentPosLocal = currentPos.minus(hitPoint);
+                    // now use the hitPoint as the origin of rotation
+                    // that means we need to adjust currentPos by hitPoint before using the spherical functions
+                    // and afterward do the reverse adjustment
+                    // in general, what we are doing is defining a new local coordinate system with origin at hitPoint and default rotation
+                    // we need to convert currentPos from world coordinates to the local system by doing localSystemTransform.inverse * currentPos
+                    // then use spherical coordinates in local space, and when we're doing, convert back to world with localSystemTransform * currentPos
 
-            const {
-                radius,
-                theta,
-                phi
-            } = cartesianToSpherical(currentPosLocal);
+                    // doing this is a shortcut, we can skip doing an inverse matrix and matrix multiplication because we're not changing the rotation
+                    const currentPosLocal = currentPos.minus(hitPoint);
 
-            // now add deltas to theta and phi, then convert back to cartesian
-            // I'm subtracting the delta angles now because of the definitions of theta and phi that I'm using
+                    const {
+                        radius,
+                        theta,
+                        phi
+                    } = cartesianToSpherical(currentPosLocal);
 
-            const newPosLocal = sphericalToCartesian({
-                radius,
-                theta: theta - deltaY_angle,
-                phi: phi - deltaX_angle
-            });
+                    // now add deltas to theta and phi, then convert back to cartesian
+                    // I'm subtracting the delta angles now because of the definitions of theta and phi that I'm using
 
-            // convert back to world space
-            const newPosWorld = newPosLocal.plus(hitPoint);
+                    const newPosLocal = sphericalToCartesian({
+                        radius,
+                        theta: theta - deltaY_angle,
+                        phi: phi - deltaX_angle
+                    });
 
-            camera.setLocalTranslation(newPosWorld);
+                    // convert back to world space
+                    const newPosWorld = newPosLocal.plus(hitPoint);
+
+                    camera.setLocalTranslation(newPosWorld);
 
 
-            // we also need to update the rotation matrix so that the camera is still pointing at the origin
-            camera.setLocalRotationMatrix(new Mat4({
-                lookAt: hitPoint,
-                from: newPosWorld
-            }));
+                    // we also need to update the rotation matrix so that the camera is still pointing at the origin
+                    camera.setLocalRotationMatrix(new Mat4({
+                        lookAt: hitPoint,
+                        from: newPosWorld
+                    }));
+                    break;
+                }
+                // right mouse button
+                case 2: {
+                    // now map the deltas from px to world coordinates, similar to the mapping for zooming
+
+                    // let's just start with something simple
+                    const deltaX_world = -deltaX_px * 0.01;
+                    const deltaY_world = deltaY_px * 0.01;
+
+                    const camera = activeScene.getActiveCamera();
+                    let currentPos = camera.getLocalTranslation();
+                    const rotationX = camera.getLocalRotationMatrix().getRotationX();
+                    const rotationY = camera.getLocalRotationMatrix().getRotationY();
+
+                    // move along rotation x
+                    currentPos = currentPos.plus(rotationX.times(deltaX_world));
+                    // now move along rotation y
+                    currentPos = currentPos.plus(rotationY.times(deltaY_world));
+
+                    camera.setLocalTranslation(currentPos);
+                    break;
+                }
+            }
             break;
         }
-        // right mouse button
-        case 2: {
-            // now map the deltas from px to world coordinates, similar to the mapping for zooming
+        case "first-person": {
+            // we need to handle the event.movementX and event.movementY values
+            // those are global mouse deltas
 
-            // let's just start with something simple
-            const deltaX_world = -deltaX_px * 0.01;
-            const deltaY_world = deltaY_px * 0.01;
+            // we're going to just be rotating the camera based on these deltas
+            // so what are the steps for this
+
+            // first we convert these linear deltas into a rotation
+
+            // this means we're mapping from [0, canvas size] to [0, 180 degrees]
+            // so dragging the cursor from one side of the canvas to the opposite side rotates the camera 180 spherically
+            const deltaX_angle = event.movementX * Math.PI / canvas.width;
+            const deltaY_angle = event.movementY * Math.PI / canvas.height;
+
+            // now we need to add these delta angles to the angles of the camera
+            // those angles are gotten by taking the -Z basis vector of the camera
+            // then convert it to spherical coordinates
+            // then add the deltas
+            // then convert back
+            // then get X and Y with cross product
+            // then update camera rotation with new basis vectors
 
             const camera = activeScene.getActiveCamera();
-            let currentPos = camera.getLocalTranslation();
-            const rotationX = camera.getLocalRotationMatrix().getRotationX();
-            const rotationY = camera.getLocalRotationMatrix().getRotationY();
+            const cameraZ = camera.getLocalRotationMatrix().getRotationZ();
 
-            // move along rotation x
-            currentPos = currentPos.plus(rotationX.times(deltaX_world));
-            // now move along rotation y
-            currentPos = currentPos.plus(rotationY.times(deltaY_world));
+            // I'm just going to add the deltas to Z and then see what that looks like and then flip the deltas as needed
 
-            camera.setLocalTranslation(currentPos);
+            const {
+                theta,
+                phi
+            } = cartesianToSpherical(cameraZ);
+
+            const newZ = sphericalToCartesian({
+                radius: 1,
+                theta: theta + deltaY_angle,
+                phi: phi + deltaX_angle
+            });
+
+            const X = Vec3.up.cross(newZ).normalize();
+            const Y = newZ.cross(X).normalize();
+
+            // now update the camera's rotation matrix
+            camera.setLocalRotationMatrix(new Mat4({X, Y, Z: newZ}));
+
+            // that's all
             break;
         }
     }
@@ -414,84 +526,91 @@ window.addEventListener("mouseup", event => {
 
         // we consider this to have been a click
         if (totalDeltaX === 0 && totalDeltaY === 0) {
-            if (mouseButtonDown === 0) {
-                // let's now detect which object the user clicked
+            switch (activeScene.getCameraMode()) {
+                case "editor": {
+                    switch (mouseButtonDown) {
+                        case 0: {
+                            // let's now detect which object the user clicked
 
-                // we need to cast a ray into the scene and see what it hits
-                // we could use the bounding box of objects, or we could do something more accurate
+                            // we need to cast a ray into the scene and see what it hits
+                            // we could use the bounding box of objects, or we could do something more accurate
 
-                // first build the ray
+                            // first build the ray
 
-                // find the camera again
-                const camera = activeScene.getActiveCamera();
+                            // find the camera again
+                            const camera = activeScene.getActiveCamera();
 
-                // need pos in canvas space, then world space
-                const canvasRect = canvas.getBoundingClientRect();
-                const x_canvas = event.clientX - canvasRect.left;
-                const y_canvas = event.clientY - canvasRect.top;
-                const cursorPos_world = canvasPosToWorld({
-                    x: x_canvas,
-                    y: y_canvas,
-                    canvas,
-                    camera
-                });
+                            // need pos in canvas space, then world space
+                            const canvasRect = canvas.getBoundingClientRect();
+                            const x_canvas = event.clientX - canvasRect.left;
+                            const y_canvas = event.clientY - canvasRect.top;
+                            const cursorPos_world = canvasPosToWorld({
+                                x: x_canvas,
+                                y: y_canvas,
+                                canvas,
+                                camera
+                            });
 
-                // build the ray
-                const cameraPos = camera.getWorldTransform().getTranslation();
-                const ray = new Ray({
-                    origin: cameraPos,
-                    direction: cursorPos_world.minus(cameraPos).normalize()
-                });
+                            // build the ray
+                            const cameraPos = camera.getWorldTransform().getTranslation();
+                            const ray = new Ray({
+                                origin: cameraPos,
+                                direction: cursorPos_world.minus(cameraPos).normalize()
+                            });
 
-                // now we need to run a hit test on the whole scene
-                const hitResult = {
-                    minT: Infinity,
-                    closestObject: null
-                };
-                activeScene.hitTest(ray, hitResult);
+                            // now we need to run a hit test on the whole scene
+                            const hitResult = {
+                                minT: Infinity,
+                                closestObject: null
+                            };
+                            activeScene.hitTest(ray, hitResult);
 
-                console.log(hitResult);
+                            console.log(hitResult);
 
-                const prevObj = selectedObject;
-                const currObj = hitResult.closestObject;
+                            const prevObj = selectedObject;
+                            const currObj = hitResult.closestObject;
 
-                if (prevObj && prevObj !== currObj) {
-                    prevObj.removeChild(selectionWireframe);
+                            if (prevObj && prevObj !== currObj) {
+                                prevObj.removeChild(selectionWireframe);
+                            }
+                            if (currObj && currObj !== prevObj) {
+                                const aabb = currObj.getSubtreeAABB();
+                                selectionWireframe = new Box({
+                                    width: aabb.width,
+                                    height: aabb.height,
+                                    depth: aabb.depth,
+                                    translationMatrix: Mat4.translate(aabb.center),
+                                    material: "line",
+                                    color: new Color({r: 0, g: 0, b: 0, a: 1}),
+                                    isSelectable: false,
+                                    parent: currObj
+                                }, gl);
+                            }
+
+                            selectedObject = hitResult.closestObject;
+
+                            if (selectedObject) {
+                                nameLabel.textContent = selectedObject.name;
+                                typeLabel.textContent = classToClassName.get(selectedObject.constructor);
+                                descriptionLabel.textContent = selectedObject.description;
+                                positionLabel.textContent = selectedObject.getLocalTranslation().toString();
+                                scaleLabel.textContent = selectedObject.getLocalScale().toString();
+                                rotationLabel.textContent = selectedObject.getLocalRotationMatrix().getRotationEuler().toString()
+                                colorLabel.textContent = selectedObject.color.toString();
+                            } else {
+                                nameLabel.textContent = "";
+                                typeLabel.textContent = "";
+                                descriptionLabel.textContent = "";
+                                positionLabel.textContent = "";
+                                scaleLabel.textContent = "";
+                                rotationLabel.textContent = "";
+                                colorLabel.textContent = "";
+                            }
+                            break;
+                        }
+                    }
+                    break;
                 }
-                if (currObj && currObj !== prevObj) {
-                    const aabb = currObj.getSubtreeAABB();
-                    selectionWireframe = new Box({
-                        width: aabb.width,
-                        height: aabb.height,
-                        depth: aabb.depth,
-                        translationMatrix: Mat4.translate(aabb.center),
-                        material: "line",
-                        color: new Color({r: 0, g: 0, b: 0, a: 1}),
-                        isSelectable: false,
-                        parent: currObj
-                    }, gl);
-                }
-
-                selectedObject = hitResult.closestObject;
-
-                if (selectedObject) {
-                    nameLabel.textContent = selectedObject.name;
-                    typeLabel.textContent = classToClassName.get(selectedObject.constructor);
-                    descriptionLabel.textContent = selectedObject.description;
-                    positionLabel.textContent = selectedObject.getLocalTranslation().toString();
-                    scaleLabel.textContent = selectedObject.getLocalScale().toString();
-                    rotationLabel.textContent = selectedObject.getLocalRotationMatrix().getRotationEuler().toString()
-                    colorLabel.textContent = selectedObject.color.toString();
-                } else {
-                    nameLabel.textContent = "";
-                    typeLabel.textContent = "";
-                    descriptionLabel.textContent = "";
-                    positionLabel.textContent = "";
-                    scaleLabel.textContent = "";
-                    rotationLabel.textContent = "";
-                    colorLabel.textContent = "";
-                }
-
             }
         }
 

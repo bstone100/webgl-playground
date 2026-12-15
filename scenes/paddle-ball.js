@@ -9,7 +9,8 @@ import {Box} from "../meshes/box.js";
 export function buildScene(gl) {
     const sceneRoot = new SceneRoot({
         gridVisible: true,
-        axesVisible: false
+        axesVisible: false,
+        cameraMode: "first-person"
     }, gl);
 
     const cameraPos = new Vec3({x: 5, y: 5, z: 5});

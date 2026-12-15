@@ -88,6 +88,10 @@ export class Vec3 extends Vec4 {
         return this.times(-1);
     }
 
+    flip() {
+        return this.negate();
+    }
+
     toString() {
         return `(${this.x}, ${this.y}, ${this.z})`;
     }

@@ -231,6 +231,9 @@ function updateButtonsEnabled() {
 updateButtonsEnabled();
 
 // zoom the camera towards or away from the part of the scene under the cursor
+// note: need to properly implement this for a touchpad
+// on a touchpad, we shouldn't do an animation because it's already smooth
+// and we should use pinch events instead of scroll events
 canvas.addEventListener("wheel", event => {
     event.preventDefault(); // prevent the page from being scrolled
 
@@ -339,6 +342,132 @@ window.addEventListener("mousedown", event => {
 // I think we should activate it when the game start button is pressed but only if the scene is set to first person camera mode. If the user presses escape during the game, pointer lock will be released automatically, then I think the user would need to click anywhere on the canvas to reactivate pointer lock. when the game ends we should release pointer lock, although it will be already released if the user pressed the reset button, but thinking for the future.
 
 // okay now that we've got pointer lock, let's handle those deltas while in fps mode
+// done
+
+// okay now let's do AWSD
+// we need to listen for keys
+// we can do this on the window or the canvas, I'll try the window
+
+// okay we should listen to the keydown event and then read the event.key, and the repeat behavior is that event will fire repeatedly when the button is held down
+// we don't need to use that behavior if we don't want to, but I might to start with
+
+// I think we're gonna end up having to do my favorite trick in the book to make awsd movement smooth
+
+// okay this works but it is jank, we should redo properly now
+// what is a better way to do this
+// to get smooth motion, which isn't necessarily realistic, we should make awsd form a velocity vector that gets integrated every frame
+
+window.addEventListener("keydown", event => {
+    // console.log(event.key);
+
+    if (activeScene.getCameraMode() !== "first-person") return;
+
+    // we can already do shift for running, it's not hard to do
+    // check event.shiftKey boolean
+
+    const key = event.key.toLowerCase();
+    const shift = event.shiftKey;
+
+    switch (key) {
+        case "w":
+        case "s": {
+            // okay let's do w first
+            // we're just going to move on the xz plane, so we'll be translating x and/or z, and not touching y
+            // we will move forward, relative to where the camera is looking
+            // the camera is looking at the -Z direction
+            // I think we could also just take the Z basis vector with y set to 0 and normalize
+            // then we need to move forward along this vector, or ray, let's just use a ray
+
+            const camera = activeScene.getActiveCamera();
+            const cameraPos = camera.getLocalTranslation();
+            const cameraDir = camera.getLocalRotationMatrix().getRotationZ().flip();
+            const rayDir = new Vec3({...cameraDir, y: 0}).normalize();
+
+            const ray = new Ray({
+                origin: cameraPos,
+                direction: rayDir
+            });
+
+            // then decide how far to move
+            // this is human step length
+            const distance = shift ? 1 : 0.75;
+
+            const delta = key === "w" ? distance : -distance;
+
+            const newPos = ray.at(delta);
+
+            // now apply the new pos directly
+            // camera.setLocalTranslation(newPos);
+
+            // humans walk between 1.1 m/s (2.5 mph) and 1.65 m/s (3.7 mph)
+            // let's try 1.5 m/s
+            // humans jog around 7 mph, let's say 3 m/s
+            // sprint around 15 mph, let's say 6 m/s
+            // so walk, jog, sprint: 1.5, 3, 6
+            // human step length is around 2.5 feet, stride (two steps) 5 feet
+            // 2.5 feet is around .75 m
+
+            const velocity = shift ? 6 : 1.5; // m/s
+            let duration = distance / velocity;
+
+            camera.doSingleAnimation({
+                duration,
+                unit: "s",
+                easing: "linear",
+                path: "linear",
+                keyframes: [
+                    {
+                        t: 1,
+                        translationMatrix: new Mat4({
+                            position: newPos
+                        })
+                    }
+                ]
+            });
+            break;
+        }
+        case "a":
+        case "d": {
+            // move left and right
+            // use the camera X basis vector, move some distance left or right along it
+            const camera = activeScene.getActiveCamera();
+            const cameraPos = camera.getLocalTranslation();
+            const cameraRotationX = camera.getLocalRotationMatrix().getRotationX();
+            const rayDir = new Vec3({...cameraRotationX, y: 0}).normalize(); // just in case the camera is rolled on Z
+
+            const ray = new Ray({
+                origin: cameraPos,
+                direction: rayDir
+            });
+
+            // distance.. you can't really run sideways
+            const distance = 0.75;
+            const delta = key === "d" ? distance : -distance;
+            const newPos = ray.at(delta);
+            const velocity = 1.5;
+            const duration = distance / velocity;
+
+
+            camera.doSingleAnimation({
+                duration,
+                unit: "s",
+                easing: "linear",
+                path: "linear",
+                keyframes: [
+                    {
+                        t: 1,
+                        translationMatrix: new Mat4({
+                            position: newPos
+                        })
+                    }
+                ]
+            });
+
+
+            break;
+        }
+    }
+});
 
 
 window.addEventListener("mousemove", event => {
@@ -467,8 +596,8 @@ window.addEventListener("mousemove", event => {
 
             // this means we're mapping from [0, canvas size] to [0, 180 degrees]
             // so dragging the cursor from one side of the canvas to the opposite side rotates the camera 180 spherically
-            const deltaX_angle = event.movementX * Math.PI / canvas.width;
-            const deltaY_angle = event.movementY * Math.PI / canvas.height;
+            let deltaX_angle = event.movementX * Math.PI / canvas.width;
+            let deltaY_angle = event.movementY * Math.PI / canvas.height;
 
             // now we need to add these delta angles to the angles of the camera
             // those angles are gotten by taking the -Z basis vector of the camera
@@ -481,8 +610,6 @@ window.addEventListener("mousemove", event => {
             const camera = activeScene.getActiveCamera();
             const cameraZ = camera.getLocalRotationMatrix().getRotationZ();
 
-            // I'm just going to add the deltas to Z and then see what that looks like and then flip the deltas as needed
-
             const {
                 theta,
                 phi
@@ -490,8 +617,8 @@ window.addEventListener("mousemove", event => {
 
             const newZ = sphericalToCartesian({
                 radius: 1,
-                theta: theta + deltaY_angle,
-                phi: phi + deltaX_angle
+                theta: theta - deltaY_angle,
+                phi: phi - deltaX_angle
             });
 
             const X = Vec3.up.cross(newZ).normalize();

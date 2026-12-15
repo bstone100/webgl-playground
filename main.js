@@ -357,116 +357,184 @@ window.addEventListener("mousedown", event => {
 // what is a better way to do this
 // to get smooth motion, which isn't necessarily realistic, we should make awsd form a velocity vector that gets integrated every frame
 
+// okay time to redo this
+// what's the plan
+// the plan is that in main.js we are simply going to track which of the keys are being held down
+// I want to track which keys are being held down and what exact time they were first pressed down
+// then my trick is that when opposite keys are pressed (a and d) we go in the direction of the key that was pressed most recently
+
+// we need a simpler integration function for the camera, we don't want it fully responsive to physics, it just needs a velocity to compute positions, although we could accelerate and decelerate the camera when keys are released instead of sharp stops
+// yeah we should probably do that
+// okay this means right after a key is pressed down, we will accelerate until velocity reaches a threshold then we stop accelerating, when key is released we will decelerate until velocity reaches 0
+// if a key is rapidly pressed and released, that means we probably don't meet the target velocity, so we would accelerate to like some portion of the target velo and decelerate
+// this is heading towards full physics since a jump will need a force applied to make it go up
+
+// if we were to represent forward and lateral motion using force, just for the camera, I think what we want in effect is that a force is applied to the camera during the acceleration period, and then once the target velocity is reached, the force is lifted, so the camera will move forward at a constant rate, there would be no drag force here from the ground
+// yeah I think this makes sense, so it's like being pushed, a force is applied for a short period to get the body up to a speed, then it just moves in that direction at that speed after the force has been removed
+
+// so basically we are applying some force over some period of time
+// I'm pretty sure you're actually supposed to use impulse in these calculations
+// maybe not, impulse is change in momentum, impulse is integral of force, I don't think we need impulse, just apply force for a period of time to accelerate camera, apply the opposite force to decelerate camera
+
+// jerk is the derivate of acceleration, so if we wanted to smooth the application of force over time, we would be applying a jerk to the camera, rather than turning a force on and off
+// we want a small jerk to give a steady acceleration, a large jerk means fast acceleration
+// jerk is a vec3, and it means m/s^3, acceleration over time
+// we should probably start by deciding what the target velocity is and how long we want to take to get there
+// let's say the target walking speed is 1.5 m/s, and let's say we want to reach that in 1 second
+// I calculated a jerk of 3 gets you to 1.5 m/s at t = 1, but we actually don't want that because if we cut jerk off at t = 1, there would still be acceleration at t = 1, which would make the camera reach a speed higher than 1.5 m/s. So we actually want a jerk that at t = 1 gives us a velocity of 1.5 m/s and an acceleration of 0, that means that velocity would actually peak higher than 1.5 m/s and then settle down at constant 1.5 m/s
+// whatever I will just try different values for j and see what looks right
+// wait no I made a mistake, if we just cut off the jerk then the object will maintain its current acceleration which is not what we want
+// hmm... so what do we actually want here in terms of the acceleration curve of the object
+// we want speed to increase linearly during a period and then stop increasing
+// no actually we want speed to increase smoothly and then taper off to some asymptote
+// this is more like a sine wave or upside down parabola
+// if we just use some curve like a sine wave or parabola, we just need to adjust the curve parameters to put the peak of the curve where we want it. this peak means that velocity has flattened out and acceleration has approached 0
+// tbh there are plenty of easing curves that serve this purpose
+// we just need to put velocity on an easing curve, rather than position
+// ease-in-out-cubic is fine
+
+// alright let me rewrite this stuff
+// I want to track for AWSD if the key is pressed, and the time when it went down and up
+// we will be computing velocity, and then using that velocity to integrate, either in SceneRoot or SceneNode
+
+// okay keys are now setup
+// the next step is to update the linear velocity of the camera based on which buttons are pressed and when they were pressed
+// then lastly we will need a special integration function for the camera that will update its position based on its current velocity and update its velocity using an easing curve, timed to when the keys were pressed
+// we don't actually need two different functions, this is just one function, the special integration function
+
+const keys = {};
+
+window.addEventListener("keyup", event => {
+    if (!keys[event.code]) keys[event.code] = {};
+    keys[event.code].isPressed = false;
+    keys[event.code].keyUpTime = Date.now();
+    console.log(keys);
+});
+
 window.addEventListener("keydown", event => {
     // console.log(event.key);
 
-    if (activeScene.getCameraMode() !== "first-person") return;
+    // okay instead of doing work here, we're just going to carefully track the keys being pressed
+
+    // this will track all keys
+    // we do not want repeat events
+    if (!keys[event.code]) keys[event.code] = {};
+    if (!keys[event.code].isPressed) {
+        keys[event.code].isPressed = true;
+        keys[event.code].keyDownTime = Date.now();
+        console.log(keys);
+    }
+
+
+
+    // if (activeScene.getCameraMode() !== "first-person") return;
 
     // we can already do shift for running, it's not hard to do
     // check event.shiftKey boolean
 
-    const key = event.key.toLowerCase();
-    const shift = event.shiftKey;
-
-    switch (key) {
-        case "w":
-        case "s": {
-            // okay let's do w first
-            // we're just going to move on the xz plane, so we'll be translating x and/or z, and not touching y
-            // we will move forward, relative to where the camera is looking
-            // the camera is looking at the -Z direction
-            // I think we could also just take the Z basis vector with y set to 0 and normalize
-            // then we need to move forward along this vector, or ray, let's just use a ray
-
-            const camera = activeScene.getActiveCamera();
-            const cameraPos = camera.getLocalTranslation();
-            const cameraDir = camera.getLocalRotationMatrix().getRotationZ().flip();
-            const rayDir = new Vec3({...cameraDir, y: 0}).normalize();
-
-            const ray = new Ray({
-                origin: cameraPos,
-                direction: rayDir
-            });
-
-            // then decide how far to move
-            // this is human step length
-            const distance = shift ? 1 : 0.75;
-
-            const delta = key === "w" ? distance : -distance;
-
-            const newPos = ray.at(delta);
-
-            // now apply the new pos directly
-            // camera.setLocalTranslation(newPos);
-
-            // humans walk between 1.1 m/s (2.5 mph) and 1.65 m/s (3.7 mph)
-            // let's try 1.5 m/s
-            // humans jog around 7 mph, let's say 3 m/s
-            // sprint around 15 mph, let's say 6 m/s
-            // so walk, jog, sprint: 1.5, 3, 6
-            // human step length is around 2.5 feet, stride (two steps) 5 feet
-            // 2.5 feet is around .75 m
-
-            const velocity = shift ? 6 : 1.5; // m/s
-            let duration = distance / velocity;
-
-            camera.doSingleAnimation({
-                duration,
-                unit: "s",
-                easing: "linear",
-                path: "linear",
-                keyframes: [
-                    {
-                        t: 1,
-                        translationMatrix: new Mat4({
-                            position: newPos
-                        })
-                    }
-                ]
-            });
-            break;
-        }
-        case "a":
-        case "d": {
-            // move left and right
-            // use the camera X basis vector, move some distance left or right along it
-            const camera = activeScene.getActiveCamera();
-            const cameraPos = camera.getLocalTranslation();
-            const cameraRotationX = camera.getLocalRotationMatrix().getRotationX();
-            const rayDir = new Vec3({...cameraRotationX, y: 0}).normalize(); // just in case the camera is rolled on Z
-
-            const ray = new Ray({
-                origin: cameraPos,
-                direction: rayDir
-            });
-
-            // distance.. you can't really run sideways
-            const distance = 0.75;
-            const delta = key === "d" ? distance : -distance;
-            const newPos = ray.at(delta);
-            const velocity = 1.5;
-            const duration = distance / velocity;
+    // const key = event.key.toLowerCase();
+    // const shift = event.shiftKey;
 
 
-            camera.doSingleAnimation({
-                duration,
-                unit: "s",
-                easing: "linear",
-                path: "linear",
-                keyframes: [
-                    {
-                        t: 1,
-                        translationMatrix: new Mat4({
-                            position: newPos
-                        })
-                    }
-                ]
-            });
-
-
-            break;
-        }
-    }
+    // switch (key) {
+    //     case "w":
+    //     case "s": {
+    //         // okay let's do w first
+    //         // we're just going to move on the xz plane, so we'll be translating x and/or z, and not touching y
+    //         // we will move forward, relative to where the camera is looking
+    //         // the camera is looking at the -Z direction
+    //         // I think we could also just take the Z basis vector with y set to 0 and normalize
+    //         // then we need to move forward along this vector, or ray, let's just use a ray
+    //
+    //         const camera = activeScene.getActiveCamera();
+    //         const cameraPos = camera.getLocalTranslation();
+    //         const cameraDir = camera.getLocalRotationMatrix().getRotationZ().flip();
+    //         const rayDir = new Vec3({...cameraDir, y: 0}).normalize();
+    //
+    //         const ray = new Ray({
+    //             origin: cameraPos,
+    //             direction: rayDir
+    //         });
+    //
+    //         // then decide how far to move
+    //         // this is human step length
+    //         const distance = shift ? 1 : 0.75;
+    //
+    //         const delta = key === "w" ? distance : -distance;
+    //
+    //         const newPos = ray.at(delta);
+    //
+    //         // now apply the new pos directly
+    //         // camera.setLocalTranslation(newPos);
+    //
+    //         // humans walk between 1.1 m/s (2.5 mph) and 1.65 m/s (3.7 mph)
+    //         // let's try 1.5 m/s
+    //         // humans jog around 7 mph, let's say 3 m/s
+    //         // sprint around 15 mph, let's say 6 m/s
+    //         // so walk, jog, sprint: 1.5, 3, 6
+    //         // human step length is around 2.5 feet, stride (two steps) 5 feet
+    //         // 2.5 feet is around .75 m
+    //
+    //         const velocity = shift ? 6 : 1.5; // m/s
+    //         let duration = distance / velocity;
+    //
+    //         camera.doSingleAnimation({
+    //             duration,
+    //             unit: "s",
+    //             easing: "linear",
+    //             path: "linear",
+    //             keyframes: [
+    //                 {
+    //                     t: 1,
+    //                     translationMatrix: new Mat4({
+    //                         position: newPos
+    //                     })
+    //                 }
+    //             ]
+    //         });
+    //         break;
+    //     }
+    //     case "a":
+    //     case "d": {
+    //         // move left and right
+    //         // use the camera X basis vector, move some distance left or right along it
+    //         const camera = activeScene.getActiveCamera();
+    //         const cameraPos = camera.getLocalTranslation();
+    //         const cameraRotationX = camera.getLocalRotationMatrix().getRotationX();
+    //         const rayDir = new Vec3({...cameraRotationX, y: 0}).normalize(); // just in case the camera is rolled on Z
+    //
+    //         const ray = new Ray({
+    //             origin: cameraPos,
+    //             direction: rayDir
+    //         });
+    //
+    //         // distance.. you can't really run sideways
+    //         const distance = 0.75;
+    //         const delta = key === "d" ? distance : -distance;
+    //         const newPos = ray.at(delta);
+    //         const velocity = 1.5;
+    //         const duration = distance / velocity;
+    //
+    //
+    //         camera.doSingleAnimation({
+    //             duration,
+    //             unit: "s",
+    //             easing: "linear",
+    //             path: "linear",
+    //             keyframes: [
+    //                 {
+    //                     t: 1,
+    //                     translationMatrix: new Mat4({
+    //                         position: newPos
+    //                     })
+    //                 }
+    //             ]
+    //         });
+    //
+    //
+    //         break;
+    //     }
+    // }
 });
 
 

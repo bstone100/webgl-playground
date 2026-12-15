@@ -13,10 +13,15 @@ export function buildScene(gl) {
         cameraMode: "first-person"
     }, gl);
 
-    const cameraPos = new Vec3({x: 5, y: 5, z: 5});
+    // let's put eye at a realistic y value for human height
+    // let's say height is 6 feet and eyes are 4 inches below height
+    // eyes at 5 foot 8 inch, that's around 1.73 meters
+    // let's just go with 1.75 meters
+    const height = 1.75;
+    const cameraPos = new Vec3({x: 5, y: height, z: 5});
     sceneRoot.addChild(new Camera({
         translationMatrix: Mat4.translate(cameraPos),
-        rotationMatrix: new Mat4({lookAt: new Vec3, from: cameraPos})
+        rotationMatrix: new Mat4({lookAt: new Vec3({x: 0, y: height, z: 0}), from: cameraPos})
     }));
 
     // make a ping pong ball

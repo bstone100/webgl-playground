@@ -398,6 +398,36 @@ export class SceneNode {
         this.#currentAngularVelocity = rotVelo;
     }
 
+    // special function for the camera, I will move this elsewhere but I want it here for now
+    integrateCamera() {
+        // alright what are we doing here
+        // this object is the camera, we can access the keys map through the scene root
+        // I think this function might be a hybrid of animation and integration
+        // position will be integrated but velocity will be eased on a curve
+        // so new position will be a function of current position, current velocity, and delta time since last frame
+        // we won't know acceleration directly, but we could calculate it with the change in velocity from the last frame if needed, but I don't think we need it, although the position equation does ask for acceleration
+        // velocity will be a function of time since key down, relative to the starting velocity and the target velocity
+        // meaning that the full easing curve will only be applied if the starting speed was 0
+        // we could start with a velocity somewhere in the middle
+
+        // maybe we are overthinking this and should just start with a constant velocity and see how that looks
+        // let's say walking velocity is 1.5 m/s and running velocity is 5 m/s
+
+        // integrating that with delta time tells us how far we should move along some vector this frame
+
+        const deltaTime = this.getSceneRoot().getDeltaTime();
+        const keys = this.getSceneRoot().getKeys();
+
+        const shiftDown = keys["ShiftLeft"]?.isPressed || keys["ShiftRight"]?.isPressed;
+
+        // handle forward motion
+        // check KeyW and KeyS, see which was pressed most recently
+
+
+
+
+    }
+
     detectCollisions() {
         if (this.#collisionDetectionRan) return;
         this.#collisionDetectionRan = true;

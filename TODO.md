@@ -132,6 +132,9 @@
 - [ ] need selected object info in the ui to update as objects are moving
 - [x] don't allow objects to bounce forever, giving the appearance of vibration
 - [ ] there are sometimes instances where the camera goes crazy and we lose visibility of the scene
+  - [ ] these happen because of how we are casting a ray to the xz plane, this strategy is flawed
+- [ ] the camera tweaks out if you are looking straight up or down
+  - [ ] an idea is that we could place a limit on theta, meaning clamp theta in [1, 179] degrees instead of letting it go to 0 or 180 degrees
 - [ ] issue with phong shader, I'm seeing some light on surfaces that should be receiving none
 - [ ] bug where if you are holding down a key while in pointer lock mode, then press escape to exit, the keyup event doesn't fire for that key if you release it, unless right after escaping you press some other key, that causes the keyup event to fire for the key that you have been holding down since you were in pointer lock mode
   - [ ] this is a browser bug, I think, but we can easily work around it, also we could try installing the key event listeners to different elements

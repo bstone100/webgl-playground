@@ -189,11 +189,77 @@ export class SceneRoot extends SceneNode {
         if (this.#isStarted && !this.#isPaused) {
             // recurse down the scene graph, updating animations and integrating physics
             super.updateSubtreeTransform();
+            // handle awsd movement
+            if (this.#currentCameraMode === "first-person") {
+                this.updateCameraPos();
+            }
         } else {
             // just update the camera
             this.getActiveCamera().updateSubtreeTransform();
         }
-        this.getActiveCamera().integrateCamera();
+    }
+
+    // this function moves the camera at a constant velocity in a direction given by which AWSD keys are currently pressed
+    updateCameraPos() {
+        const keys = this.#keyTracker;
+
+        const shiftDown = keys["ShiftLeft"]?.isPressed || keys["ShiftRight"]?.isPressed;
+
+        // handle forward motion
+        // check KeyW and KeyS, see which was pressed most recently
+        const wDown = keys["KeyW"]?.isPressed;
+        const sDown = keys["KeyS"]?.isPressed;
+        const wDownTime = wDown ? keys["KeyW"].keyDownTime : -1;
+        const sDownTime = sDown ? keys["KeyS"].keyDownTime : -1;
+
+        let forwardDir = new Vec3;
+        if (wDown || sDown) {
+            // either are pressed so we will be moving forward or backward
+
+            // we're going to be walking some amount along the local Z axis
+            const cameraDir = this.getActiveCamera().getLocalRotationMatrix().getRotationZ().flip();
+            // but we're walking flat on the xz plane
+            let walkDir = new Vec3({...cameraDir, y: 0}).normalize();
+
+            if (sDown && sDownTime > wDownTime) {
+                walkDir = walkDir.flip();
+            }
+            forwardDir = walkDir;
+        }
+
+        // similar logic for A and D
+        const aDown = keys["KeyA"]?.isPressed;
+        const dDown = keys["KeyD"]?.isPressed;
+        const aDownTime = aDown ? keys["KeyA"].keyDownTime : -1;
+        const dDownTime = dDown ? keys["KeyD"].keyDownTime : -1;
+
+        let horizontalDir = new Vec3;
+        if (aDown || dDown) {
+            // moving left or right
+
+            // moving along the local X axis
+            const rotX = this.getActiveCamera().getLocalRotationMatrix().getRotationX();
+            // flatten it just in case camera is rolled
+            let walkDir = new Vec3({...rotX, y: 0}).normalize();
+
+            if (aDown && aDownTime > dDownTime) {
+                walkDir = walkDir.flip();
+            }
+            horizontalDir = walkDir;
+        }
+
+        // add the two directions together to get the actual direction
+        const walkDir = forwardDir.plus(horizontalDir).normalize();
+
+        // walk speed and run speed, I'm just trying values to see what feels right
+        // these should be parameters of the scene
+        const speed = shiftDown ? 7 : 4;
+        const distance = speed * this.#deltaTime / 1000; // deltaTime is in ms
+
+        // move distance meters in the walkDir direction
+        let currentPos = this.getActiveCamera().getLocalTranslation();
+        currentPos = currentPos.plus(walkDir.times(distance));
+        this.getActiveCamera().setLocalTranslation(currentPos);
     }
 
     detectSubtreeCollisions() {

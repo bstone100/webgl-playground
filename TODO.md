@@ -117,10 +117,14 @@
 - [ ] add a paddle that the user can control and balls can bounce off of
   - [ ] could start with a flat box that the user can move around the xz plane within a boundary using their mouse
   - [ ] we will need there to be a new control mode during game mode where the camera is moved differently and the inputs can do their own thing
-- [ ] add first person camera mode
-  - [ ] use AWSD for moving and mouse to aim camera, you walk in the direction of the camera
-  - [ ] hold shift to run, space to jump, c to crouch
-  - [ ] you should only be able to walk on the ground or xz plane
+- [x] add first person camera mode
+  - [x] use AWSD for moving and mouse to aim camera, you walk in the direction of the camera
+  - [x] hold shift to run
+  - [ ] space to jump
+  - [ ] c to crouch
+  - [ ] maybe hold c to prone
+  - [x] you should only be able to walk on the ground or xz plane
+- [ ] start making an arm for the player in first person mode
 
 ## Bugs
 
@@ -129,8 +133,10 @@
 - [x] don't allow objects to bounce forever, giving the appearance of vibration
 - [ ] there are sometimes instances where the camera goes crazy and we lose visibility of the scene
 - [ ] issue with phong shader, I'm seeing some light on surfaces that should be receiving none
+- [ ] bug where if you are holding down a key while in pointer lock mode, then press escape to exit, the keyup event doesn't fire for that key if you release it, unless right after escaping you press some other key, that causes the keyup event to fire for the key that you have been holding down since you were in pointer lock mode
+  - [ ] this is a browser bug, I think, but we can easily work around it, also we could try installing the key event listeners to different elements
 
-I can reproduce this camera bug every time by after the scene loads, put cursor in top half of viewport, zoom out, then press down left mouse button and move cursor, the camera will fly away and you lose the scene.
+note: I can reproduce the camera bug every time by after the scene loads, put cursor in top half of viewport, zoom out, then press down left mouse button and move cursor, the camera will fly away and you lose the scene.
 
 
 ## Brainstorming

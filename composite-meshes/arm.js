@@ -90,6 +90,8 @@ export class Arm extends SceneNode {
 
         // we may want to use euler angles to describe the starting position rather than a rotation matrix, although maybe not, it's better to be more explicit
 
+        // I realize I've actually been describing world rotation matrices, fyi
+
     }
 }
 

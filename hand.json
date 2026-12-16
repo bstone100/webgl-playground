@@ -1,0 +1,142 @@
+{
+  "name": "root",
+  "children": [
+    {
+      "name": "thumb CMC joint",
+      "rotationMatrix": {
+        "type": "Mat4",
+        "operations": [
+          {
+            "type": "rotate",
+            "angle": 45,
+            "unit": "degrees",
+            "axis": "Y"
+          }
+        ]
+      },
+      "translationMatrix": {
+        "type": "Mat4",
+        "position": {
+          "type": "Vec3",
+          "x": 0.037,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "yawEnabled": true,
+      "pitchEnabled": true,
+      "rollEnabled": false,
+      "yawMax": 60,
+      "yawMin": 15,
+      "pitchMax": 45,
+      "pitchMin": 0,
+      "children": [
+        {
+          "name": "thumb MCP joint",
+          "children": [
+            {
+              "name": "thumb IP joint"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pointer CMC joint",
+      "children": [
+        {
+          "name": "pointer MCP joint (knuckle)",
+          "children": [
+            {
+              "name": "pointer PIP joint",
+              "children": [
+                {
+                  "name": "pointer DIP joint"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "middle CMC joint",
+      "children": [
+        {
+          "name": "middle MCP joint (knuckle)",
+          "children": [
+            {
+              "name": "middle PIP joint",
+              "children": [
+                {
+                  "name": "middle DIP joint"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fourth CMC joint",
+      "children": [
+        {
+          "name": "fourth MCP joint (knuckle)",
+          "children": [
+            {
+              "name": "fourth PIP joint",
+              "children": [
+                {
+                  "name": "fourth DIP joint"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pinky CMC joint",
+      "children": [
+        {
+          "name": "pinky MCP joint (knuckle)",
+          "children": [
+            {
+              "name": "pinky PIP joint",
+              "children": [
+                {
+                  "name": "pinky DIP joint"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -13,6 +13,15 @@ export function buildScene(gl) {
         cameraMode: "first-person"
     }, gl);
 
+    // we need to make a body for the player, or at least part of a skeleton
+    // the camera will no longer be a top level scene node because we need it to move along with the body
+    // we could start by drawing a stick figure of a body using lines
+
+    // the body needs to be set up as a logical node tree, where for example, the hand line is a child of the forearm line, and the forearm line is a child of the upper arm line, which is a child of I guess the whole torso
+    // we don't need a detailed human skeleton, just arms for now
+    // we will eventually need more realistic legs but for now it could just be two lines
+
+
     // let's put eye at a realistic y value for human height
     // let's say height is 6 feet and eyes are 4 inches below height
     // eyes at 5 foot 8 inch, that's around 1.73 meters

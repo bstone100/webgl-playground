@@ -416,16 +416,80 @@ export class SceneNode {
         // integrating that with delta time tells us how far we should move along some vector this frame
 
         const deltaTime = this.getSceneRoot().getDeltaTime();
-        const keys = this.getSceneRoot().getKeys();
+        const keys = this.getSceneRoot().getKeyTracker();
 
         const shiftDown = keys["ShiftLeft"]?.isPressed || keys["ShiftRight"]?.isPressed;
 
         // handle forward motion
         // check KeyW and KeyS, see which was pressed most recently
+        const wDown = keys["KeyW"]?.isPressed;
+        const sDown = keys["KeyS"]?.isPressed;
+        const wDownTime = wDown ? keys["KeyW"].keyDownTime : -1;
+        const sDownTime = sDown ? keys["KeyS"].keyDownTime : -1;
 
+        let forwardDir = new Vec3;
+        if (wDown || sDown) {
+            // either are pressed so we will be moving forward or backward
 
+            // we're going to be walking some amount along the local Z axis
+            const cameraDir = this.#currentRotationMatrix.getRotationZ().flip();
+            // but we're walking flat on the xz plane
+            let walkDir = new Vec3({...cameraDir, y: 0}).normalize();
 
+            if (sDown && sDownTime > wDownTime) {
+                walkDir = walkDir.flip();
+            }
+            forwardDir = walkDir;
+        }
 
+        // similar logic for A and D
+        const aDown = keys["KeyA"]?.isPressed;
+        const dDown = keys["KeyD"]?.isPressed;
+        const aDownTime = aDown ? keys["KeyA"].keyDownTime : -1;
+        const dDownTime = dDown ? keys["KeyD"].keyDownTime : -1;
+
+        let horizontalDir = new Vec3;
+        if (aDown || dDown) {
+            // moving left or right
+
+            // moving along the local X axis
+            const rotX = this.#currentRotationMatrix.getRotationX();
+            // flatten it just in case camera is rolled
+            let walkDir = new Vec3({...rotX, y: 0}).normalize();
+
+            if (aDown && aDownTime > dDownTime) {
+                walkDir = walkDir.flip();
+            }
+            horizontalDir = walkDir;
+        }
+
+        // add the two directions together to get the actual direction
+        const walkDir = forwardDir.plus(horizontalDir).normalize();
+
+        // now decide the speed
+        // the direction could be in 3 configurations: forward/backward, horizontal, or diagonal
+        // forward: either walk at 1.5 m/s or run at 5 m/s
+        // horizontal: either walk at 1 m/s or run at 2 m/s
+        // diagonal: either walk at 1.3 m/s or run at 3.5 m/s
+
+        // note: with a joystick we would be getting an exact movement direction, and in that case we would probably want to set the speed using something more precise
+        // we could take the dot product between the walk direction and the forward vector so that moving forward gives a 1 multiplier and sideways gives a 0 multiplier
+        // also note that you can't run backwards as fast as you can run forwards so that should be penalized as well
+        // I can move backwards and sideways pretty fast if I want to, but not as fast as I can sprint
+
+        // let's just be simple for now and say walk speed is 1.5 in any direction and run speed is 5 in any direction
+
+        const speed = shiftDown ? 5 : 1.5;
+        const distance = speed * deltaTime / 1000; // deltaTime is in ms
+
+        let currentPos = this.#currentTranslationMatrix.getTranslation();
+        currentPos = currentPos.plus(walkDir.times(distance));
+        this.#currentTranslationMatrix.setTranslation(currentPos);
+
+        // okay that should do it
+
+        // we need access to certain info here, also we need to call this function
+        // we need sceneRoot.getKeys() and we need sceneRoot to call this function for the camera
     }
 
     detectCollisions() {

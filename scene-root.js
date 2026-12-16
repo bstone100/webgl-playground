@@ -28,6 +28,7 @@ export class SceneRoot extends SceneNode {
     #deltaTime = 0; // time since previous frame
     #elapsedTime = 0; // total delta time since since start of game
     #currentCameraMode = "editor";
+    #keyTracker = {};
 
     constructor(props, gl) {
         super(props);
@@ -120,6 +121,10 @@ export class SceneRoot extends SceneNode {
         return this.#currentCameraMode;
     }
 
+    getKeyTracker() {
+        return this.#keyTracker;
+    }
+
     // this is called when this scene is set to be the active scene
     activate() {
         this.#activationTime = performance.now();
@@ -188,6 +193,7 @@ export class SceneRoot extends SceneNode {
             // just update the camera
             this.getActiveCamera().updateSubtreeTransform();
         }
+        this.getActiveCamera().integrateCamera();
     }
 
     detectSubtreeCollisions() {

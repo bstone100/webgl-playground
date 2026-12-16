@@ -402,9 +402,10 @@ window.addEventListener("mousedown", event => {
 // then lastly we will need a special integration function for the camera that will update its position based on its current velocity and update its velocity using an easing curve, timed to when the keys were pressed
 // we don't actually need two different functions, this is just one function, the special integration function
 
-const keys = {};
+// const keys = {};
 
 window.addEventListener("keyup", event => {
+    const keys = activeScene.getKeyTracker();
     if (!keys[event.code]) keys[event.code] = {};
     keys[event.code].isPressed = false;
     keys[event.code].keyUpTime = Date.now();
@@ -418,6 +419,7 @@ window.addEventListener("keydown", event => {
 
     // this will track all keys
     // we do not want repeat events
+    const keys = activeScene.getKeyTracker();
     if (!keys[event.code]) keys[event.code] = {};
     if (!keys[event.code].isPressed) {
         keys[event.code].isPressed = true;

@@ -1,0 +1,45 @@
+{
+  "name": "arm base",
+  "type": "JointTreeRoot",
+  "children": [
+    {
+      "name": "shoulder joint",
+      "type": "Joint",
+      "yawEnabled": true,
+      "pitchEnabled": true,
+      "rollEnabled": false,
+      "yawMax": 100,
+      "yawMin": -45,
+      "pitchMax": 135,
+      "pitchMin": -90,
+      "children": [
+        {
+          "name": "elbow joint",
+          "type": "Joint",
+          "distanceFromParentJoint": 0.28,
+          "yawEnabled": true,
+          "pitchEnabled": false,
+          "rollEnabled": false,
+          "yawMax": 160,
+          "yawMin": 0,
+          "children": [
+            {
+              "name": "wrist joint",
+              "type": "Joint",
+              "distanceFromParentJoint": 0.26,
+              "yawEnabled": true,
+              "pitchEnabled": true,
+              "rollEnabled": true,
+              "yawMax": 15,
+              "yawMin": -30,
+              "pitchMax": 80,
+              "pitchMin": -80,
+              "rollMax": 180,
+              "rollMin": -90
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -8,19 +8,14 @@ export class Skeleton extends SceneNode {
     constructor(props, gl) {
         super(props);
 
-        // this class must be initialized with a parent, so this.parent should be valid here, and it should be a JointTreeRoot
-        // I don't think we need any specific properties of JointTreeRoot, which is good because it would be a circular dependency if we needed to access them here
-        // we will need to traverse the joint tree, identify Joints, and make Lines based on the Joints, and insert the Lines into the joint tree properly
-        // I don't like saying joint tree, k tree sounds better, for kinematic, whatever
-
-        // alright let's build the actual skeleton now I'm bored of doing setup
-
-
         this.gl = gl;
+
+        // note: we don't have to use Lines, the logic is the same if we wanted to use cylinders or cones
 
         // we need to walk the tree and make Lines
         // for a hand, the root will have 5 joints for the CNC joints
         // we will need to make 5 lines, each starting at the root and going to one of those 5 joints
+        // this class must be initialized with a parent, so this.parent should be valid here, and it should be a JointTreeRoot
         this.buildLines(this.parent);
     }
 

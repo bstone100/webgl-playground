@@ -125,6 +125,7 @@
   - [ ] maybe hold c to prone
   - [x] you should only be able to walk on the ground or xz plane
 - [ ] start making an arm for the player in first person mode
+  - [x] well I made the hand first
 - [ ] if we were to ever allow people to share javascript scene declarations, perhaps the javascript could be sandboxed to protect the user's computer from malicious script
 
 ## Bugs
@@ -134,11 +135,14 @@
 - [x] don't allow objects to bounce forever, giving the appearance of vibration
 - [ ] there are sometimes instances where the camera goes crazy and we lose visibility of the scene
   - [ ] these happen because of how we are casting a ray to the xz plane, this strategy is flawed
-- [ ] the camera tweaks out if you are looking straight up or down
-  - [ ] an idea is that we could place a limit on theta, meaning clamp theta in [1, 179] degrees instead of letting it go to 0 or 180 degrees
+- [x] the camera tweaks out if you are looking straight up or down
+  - [x] an idea is that we could place a limit on theta, meaning clamp theta in [1, 179] degrees instead of letting it go to 0 or 180 degrees
 - [ ] issue with phong shader, I'm seeing some light on surfaces that should be receiving none
 - [ ] bug where if you are holding down a key while in pointer lock mode, then press escape to exit, the keyup event doesn't fire for that key if you release it, unless right after escaping you press some other key, that causes the keyup event to fire for the key that you have been holding down since you were in pointer lock mode
   - [ ] this is a browser bug, I think, but we can easily work around it, also we could try installing the key event listeners to different elements
+- [ ] I see a bit of jank when rotating camera in first person mode that I don't see in editor mode
+  - [ ] in editor mode we are translating camera around a sphere, in first person we are rotating the camera directly
+  - [ ] perhaps using a quaternion would fix this, we could also try more carefully manipulating the rotation matrix
 
 note: I can reproduce the camera bug every time by after the scene loads, put cursor in top half of viewport, zoom out, then press down left mouse button and move cursor, the camera will fly away and you lose the scene.
 
@@ -340,10 +344,17 @@ But let's not get too far ahead, what I want right now is to see hand.json visua
 
 A Skeleton is a SceneNode, so that raises the question where is this node placed in the scene graph relative to the JointTreeRoot that we want it to bind to. Skeleton is made up of Lines, the Lines will not move on their own, they will be moved by being parented by a Joint that rotates. So the Lines will not be parented by the Skeleton, they will be parented by Joints and JointTreeRoots, that means that the Skeleton node could be wherever, however no, it should be wherever its declared in the scene. I think what's logical is that we make the JointTreeRoot a sibling node to the Skeleton, I will try that. Maybe it would be better if we declared the ik tree in a scene and then set a flag on it if we want a skeleton rendered, and then the JointTreeRoot will make a Skeleton in its constructor and keep track of it, I think this is a cleaner idea. I still want to be able to write the ik tree in its own file and refer to it in a scene file so that I could import the same ik tree multiple times. If the JointTreeRoot makes the Skeleton then it would make sense for the Skeleton to be a child of the JointTreeRoot, although the lowest level Lines would need to be children of the JointTreeRoot which would make them siblings of the Skeleton, which seems strange. It's safer to make JointTreeRoot the parent of the Skeleton because the parent of the JointTreeRoot may not be known when its constructor runs.
 
+Alright my hand turned out nice, time to move on to the arm. The arm should be much easier than the hand to declare. After we've finished the arm we should start composing objects made out of multiple ik trees, aka we should put the hand onto the arm. Then I think we should make a stick figure. At that point we will need to update first person mode to render the player
 
-
+ An arm as I've already discussed has only 3 joints, the shoulder, elbow, and wrist, shoulder can rotate on 2 axes, elbow 1 axis, wrist 3 axes, the hierarchy is straightforward, we should use the T pose.
  
+shoulder can yaw and pitch, not roll, yaw max around 100 degrees, min around -45, pitch max 135, pitch min -90
+elbow can only yaw, yaw max nearly 180, say 160, min 0
+wrist can do all three, yaw max 15, yaw min -30, pitch max 80, pitch min -80, roll max 180, roll min -90
 
+okay I got an arm declared
+
+now time to attach a hand to an arm
 
 
 

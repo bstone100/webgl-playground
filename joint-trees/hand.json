@@ -1,5 +1,5 @@
 {
-  "name": "hand root",
+  "name": "hand base",
   "type": "JointTreeRoot",
   "children": [
     {

@@ -8,7 +8,7 @@ import {
 import {Vec3} from "./math/vec3.js";
 import {Mat4} from "./math/mat4.js";
 import {
-    cartesianToSpherical,
+    cartesianToSpherical, clamp, degreesToRadians,
     distance,
     isPointInRect,
     sphericalToCartesian
@@ -402,7 +402,8 @@ window.addEventListener("mousemove", event => {
 
                     const newPosLocal = sphericalToCartesian({
                         radius,
-                        theta: theta - deltaY_angle,
+                        // clamp theta to prevent glitching when looking straight up and down
+                        theta: clamp(degreesToRadians(1), theta - deltaY_angle, degreesToRadians(179)),
                         phi: phi - deltaX_angle
                     });
 
@@ -475,7 +476,7 @@ window.addEventListener("mousemove", event => {
 
             const newZ = sphericalToCartesian({
                 radius: 1,
-                theta: theta - deltaY_angle,
+                theta: clamp(degreesToRadians(1), theta - deltaY_angle, degreesToRadians(179)),
                 phi: phi - deltaX_angle
             });
 

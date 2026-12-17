@@ -1,0 +1,19 @@
+{
+  "name": "Arm Skeleton",
+  "type": "SceneRoot",
+  "children": [
+    {
+      "fromFile": "./joint-trees/arm.json",
+      "skeletonVisible": true,
+      "translationMatrix": {
+        "type": "Mat4",
+        "position": {
+          "type": "Vec3",
+          "x": -0.5,
+          "y": 0,
+          "z": 0
+        }
+      }
+    }
+  ]
+}

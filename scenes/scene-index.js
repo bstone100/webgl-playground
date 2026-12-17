@@ -1,7 +1,7 @@
 export const sceneIndex = [
     {
         name: "Arm + Hand",
-        file: "arm-plus-hand.json"
+        file: "arm-plus-hand.js"
     },
     {
         name: "Arm Skeleton",

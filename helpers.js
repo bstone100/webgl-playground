@@ -207,13 +207,16 @@ export async function loadTexture(gl, url) {
 // but I don't like that term, so I'm not going to use it
 // we could call these scene graph files since they all represent part of a scene graph even if they aren't a full scene
 
+// we can't cache the json root obj since we're modifying it in objectToClassInstance
+// cache the json string instead
+
 const sceneGraphImportMap = new Map;
 
 // load json or js
 export async function loadSceneGraphFile(path) {
     if (path.endsWith(".json")) {
-        const rootObj = await fetch(path).then(res => res.json());
-        sceneGraphImportMap.set(path, rootObj);
+        const jsonString = await fetch(path).then(res => res.text());
+        sceneGraphImportMap.set(path, jsonString);
     } else if (path.endsWith(".js")) {
         const { buildScene } = await import(path);
         sceneGraphImportMap.set(path, buildScene);
@@ -225,7 +228,7 @@ export async function makeClassInstanceTreeFromFile(path, gl, props = {}) {
         await loadSceneGraphFile(path);
     }
     if (path.endsWith(".json")) {
-        const rootObj = sceneGraphImportMap.get(path);
+        const rootObj = JSON.parse(sceneGraphImportMap.get(path));
         return objectToClassInstance(rootObj, gl, props);
     } else if (path.endsWith(".js")) {
         const buildScene = sceneGraphImportMap.get(path);

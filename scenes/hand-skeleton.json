@@ -1,0 +1,10 @@
+{
+  "name": "Hand Skeleton",
+  "type": "SceneRoot",
+  "children": [
+    {
+      "fromFile": "./joint-trees/hand.json",
+      "skeletonVisible": true
+    }
+  ]
+}

@@ -149,6 +149,7 @@ export class SceneNode {
     // these classes are special, this isn't necessary for all subclasses
     isSceneObject() {return false;}
     isSceneRoot() {return false;}
+    isJoint() {return false;}
 
     // walk the tree to the root
     // this value could be cached and just updated when it changes

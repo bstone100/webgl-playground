@@ -3,7 +3,7 @@ import {
     objectToClassInstance,
     resizeCanvasToDisplaySize,
     createShader,
-    createProgram, loadTexture
+    createProgram, loadTexture, makeClassInstanceTreeFromFile
 } from "./helpers.js";
 import {Vec3} from "./math/vec3.js";
 import {Mat4} from "./math/mat4.js";
@@ -17,6 +17,9 @@ import {Ray} from "./math/ray.js";
 import {Box} from "./meshes/box.js";
 import {Color} from "./math/color.js";
 import {classToClassName} from "./class-registry.js";
+import {shaderIndex} from "./materials/shader-index.js";
+import {textureIndex} from "./textures/texture-index.js";
+import {sceneIndex} from "./scenes/scene-index.js";
 
 const canvas = document.querySelector("canvas");
 const gl = canvas.getContext("webgl2");
@@ -26,7 +29,6 @@ const gl = canvas.getContext("webgl2");
 
 // shaders first
 
-const shaderIndex = await fetch("./shader-index.json").then(res => res.json());
 const shaderPrograms = new Map();
 
 // load shaders into a map, map by name
@@ -47,7 +49,6 @@ for (const shader of shaderIndex) {
 
 // now load textures
 
-const textureIndex = await fetch("./texture-index.json").then(res => res.json());
 const textures = new Map();
 
 for (const textureItem of textureIndex) {
@@ -63,12 +64,7 @@ for (const textureItem of textureIndex) {
 gl.shaderPrograms = shaderPrograms;
 gl.textures = textures;
 
-
-// fetch a list of scenes
-const sceneIndex = await fetch("./scene-index.json").then(res => res.json());
-
-// populate <select> with the scenes
-
+// populate a <select> with a list of scenes
 const selectSceneElement = document.querySelector("#select-scene");
 
 for (const scene of sceneIndex) {
@@ -86,14 +82,7 @@ async function handleSceneSelectionChange() {
 }
 
 async function loadScene(fileName) {
-    let sceneRoot;
-    if (fileName.endsWith(".json")) {
-        const sceneObject = await fetch(`./scenes/${fileName}`).then(res => res.json());
-        sceneRoot = objectToClassInstance(sceneObject, gl);
-    } else if (fileName.endsWith(".js")) {
-        const module = await import(`./scenes/${fileName}`);
-        sceneRoot = module.buildScene(gl);
-    }
+    const sceneRoot = await makeClassInstanceTreeFromFile(`./scenes/${fileName}`, gl);
     if (sceneRoot) {
         activeScene = sceneRoot;
         sceneRoot.activate();

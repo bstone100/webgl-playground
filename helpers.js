@@ -1,9 +1,5 @@
 import {classNameToClass, classToClassName} from "./class-registry.js";
-import {SceneObject} from "./scene-object.js";
-import {SceneNode} from "./scene-node.js";
 import {Point3} from "./math/point3.js";
-import {Ray} from "./math/ray.js";
-import {SceneRoot} from "./scene-root.js";
 
 export function resizeCanvasToDisplaySize(canvas) {
     const dpr = window.devicePixelRatio;
@@ -199,25 +195,83 @@ export async function loadTexture(gl, url) {
 // note: we need to make sure that there aren't public properties which form circular references
 // we can have circular references, but use a private variable so it doesn't get serialized
 
-// convert JSON scene graph to class instance scene graph
-export function objectToClassInstance(object, gl) {
-    // this handles the children array of SceneNodes, it turns each entry into a SceneNode
+// let's cache file contents here
+// for a json file that's a json object
+// for a js file that's the buildScene function
+// we're not actually caching file contents, we're just storing a reference to something that will produce instances of that file
+// for json its an Object reference, every time we need an instance, we call objectToClassInstance on the Object
+// for js its a Function reference, when we need an instance, we call the function directly
+// we can use one Map for this
+
+// what do we call this pattern, this might be the factory pattern, I'm not sure
+// but I don't like that term, so I'm not going to use it
+// we could call these scene graph files since they all represent part of a scene graph even if they aren't a full scene
+
+const sceneGraphImportMap = new Map;
+
+// load json or js
+export async function loadSceneGraphFile(path) {
+    if (path.endsWith(".json")) {
+        const rootObj = await fetch(path).then(res => res.json());
+        sceneGraphImportMap.set(path, rootObj);
+    } else if (path.endsWith(".js")) {
+        const { buildScene } = await import(path);
+        sceneGraphImportMap.set(path, buildScene);
+    }
+}
+
+export async function makeClassInstanceTreeFromFile(path, gl, props = {}) {
+    if (!sceneGraphImportMap.has(path)) {
+        await loadSceneGraphFile(path);
+    }
+    if (path.endsWith(".json")) {
+        const rootObj = sceneGraphImportMap.get(path);
+        return objectToClassInstance(rootObj, gl, props);
+    } else if (path.endsWith(".js")) {
+        const buildScene = sceneGraphImportMap.get(path);
+        return buildScene(gl, props);
+    }
+    return null;
+}
+
+// this function takes a tree of generic javascript objects and turns it into a tree of class instances
+// we need this because there is no built in way to properly serialize and deserialize class instances
+// this function is now async because it can cause other files to load
+export async function objectToClassInstance(object, gl, props = {}) {
+    // object could be any type
+    // if it's an array, recursively convert its members to class instances if possible
+    // if it's an object, recursively convert its properties to class instances if possible
     if (object instanceof Array) {
         for (let i = 0; i < object.length; i++) {
-            object[i] = objectToClassInstance(object[i], gl);
+            object[i] = await objectToClassInstance(object[i], gl);
         }
     } else if (object instanceof Object) {
         for (const prop in object) {
-            object[prop] = objectToClassInstance(object[prop], gl);
+            object[prop] = await objectToClassInstance(object[prop], gl);
         }
     }
+
     const constructor = classNameToClass[object.type];
+
+    // object is supposed to be an instance of one of our registered classes
     if (constructor) {
-        // now finally if this object is supposed to be a class then call the constructor with object as the props object
-        return new constructor(object, gl);
-    } else {
-        return object;
+        // call the class constructor with the object as props
+        // also pass in extra props that may have come from elsewhere
+        return new constructor({...object, ...props}, gl);
     }
+
+    const fileName = object.fromFile;
+
+    // object is pointing to another file
+    // we need to convert that file into a class instance tree, and then insert that tree into this tree that we've been building
+    if (fileName) {
+        // pass this object as additional props for the root node of the file
+        // warning: this will cause "fromFile" to be set as a property on the resulting object, just keep that in mind
+        return makeClassInstanceTreeFromFile(fileName, gl, object);
+    }
+
+    // otherwise just return object with no changes
+    return object;
 }
 
 export function canvasPosToWorld({x, y, canvas, camera}) {

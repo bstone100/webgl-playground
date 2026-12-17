@@ -27,12 +27,18 @@ import {Grid2} from "./meshes/grid2.js";
 import {Grid3} from "./composite-meshes/grid3.js";
 import {SceneRoot} from "./scene-root.js";
 import {Walls} from "./composite-meshes/walls.js";
+import {JointTreeRoot} from "./kinematics/joint-tree-root.js";
+import {Joint} from "./kinematics/joint.js";
+import {Skeleton} from "./kinematics/skeleton.js";
 
 export const classNameToClass = {
     "Axes": Axes,
     "Axis": Axis,
     "Grid3": Grid3,
     "Walls": Walls,
+    "Joint": Joint,
+    "JointTreeRoot": JointTreeRoot,
+    "Skeleton": Skeleton,
     "AmbientLight": AmbientLight,
     "PointLight": PointLight,
     "SpotLight": SpotLight,

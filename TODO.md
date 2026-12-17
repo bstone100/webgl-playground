@@ -125,6 +125,7 @@
   - [ ] maybe hold c to prone
   - [x] you should only be able to walk on the ground or xz plane
 - [ ] start making an arm for the player in first person mode
+- [ ] if we were to ever allow people to share javascript scene declarations, perhaps the javascript could be sandboxed to protect the user's computer from malicious script
 
 ## Bugs
 
@@ -331,7 +332,13 @@ I think at this point we have laid out a lot of ideas, some better than others, 
 
 Note: some shooter games like I think rainbow 6 siege have a lean mechanic where you can roll the camera about the Z axis a small amount when aimed down the scope of a gun, or to peak around a door or wall, I think. I think this is usually done with a fixed amount of roll that you can activate by holding some button.
 
+### Kinematic Tree Notes
 
+I think it would be best if we kept ik trees separate from their geometry, so the question is how do you link geometry to an ik tree. Another question is how do we import an ik tree multiple times into a scene, for example if we have a joint tree json description of a hand and we want to import two hands into a scene. I think ideally we are able link against other scenes by referring to their file name. You should be able to make a scene out of multiple other scenes, and you should be able to make a scene using multiple ik trees, and also multiple objects. I'm not sure we should have a separate format for objects, probably we should, or at least if we are describing an object that can be imported into another scene, we should probably have the root of that file declare a SceneNode rather than a SceneRoot, so we should put those in their own folder. So there would be folders with scenes (SceneRoot), objects (SceneNode), and ik trees (JointTreeRoot).
+
+But let's not get too far ahead, what I want right now is to see hand.json visualized with lines in between the joints, for that we need to use the Line class, and for each line, we need to provide two vertices to the constructor, the first vertex will be at (0, 0, 0) in parent space, the parent being a Joint or JointTreeRoot, and the second vertex being at the location of each child joint, these Joints being the children of a Joint or JointTreeRoot. This can be done automatically given any joint tree. This geometry could be ephemeral or it could be saved to the scene, it doesn't matter all that much right now. I think we should call this a skeleton, and what I'm wondering is how we should attach a skeleton to a joint tree, because it needs to be attached in the sense that the Lines we create need to become parented by the Joints and JointTreeRoots. A Skeleton class could take a JointTreeRoot reference in its constructor and then use that tree to build the lines. Then the Skeleton class can just keep a private array of Line objects, although the lines won't necessarily even need to be referred to in the future. Okay I'm going to do this now.
+
+A Skeleton is a SceneNode, so that raises the question where is this node placed in the scene graph relative to the JointTreeRoot that we want it to bind to. Skeleton is made up of Lines, the Lines will not move on their own, they will be moved by being parented by a Joint that rotates. So the Lines will not be parented by the Skeleton, they will be parented by Joints and JointTreeRoots, that means that the Skeleton node could be wherever, however no, it should be wherever its declared in the scene. I think what's logical is that we make the JointTreeRoot a sibling node to the Skeleton, I will try that. Maybe it would be better if we declared the ik tree in a scene and then set a flag on it if we want a skeleton rendered, and then the JointTreeRoot will make a Skeleton in its constructor and keep track of it, I think this is a cleaner idea. I still want to be able to write the ik tree in its own file and refer to it in a scene file so that I could import the same ik tree multiple times. If the JointTreeRoot makes the Skeleton then it would make sense for the Skeleton to be a child of the JointTreeRoot, although the lowest level Lines would need to be children of the JointTreeRoot which would make them siblings of the Skeleton, which seems strange. It's safer to make JointTreeRoot the parent of the Skeleton because the parent of the JointTreeRoot may not be known when its constructor runs.
 
 
 

@@ -1,6 +1,6 @@
 {
-  "name": "root",
-  "type": "SceneNode",
+  "name": "hand root",
+  "type": "JointTreeRoot",
   "children": [
     {
       "name": "thumb CMC joint",
@@ -36,17 +36,6 @@
         {
           "name": "thumb MCP joint",
           "type": "Joint",
-          "rotationMatrix": {
-            "type": "Mat4",
-            "operations": [
-              {
-                "type": "rotate",
-                "angle": 45,
-                "unit": "degrees",
-                "axis": "Y"
-              }
-            ]
-          },
           "distanceFromParentJoint": 0.04,
           "yawEnabled": false,
           "pitchEnabled": true,
@@ -57,17 +46,6 @@
             {
               "name": "thumb IP joint",
               "type": "Joint",
-              "rotationMatrix": {
-                "type": "Mat4",
-                "operations": [
-                  {
-                    "type": "rotate",
-                    "angle": 45,
-                    "unit": "degrees",
-                    "axis": "Y"
-                  }
-                ]
-              },
               "distanceFromParentJoint": 0.025,
               "yawEnabled": false,
               "pitchEnabled": true,
@@ -110,17 +88,6 @@
         {
           "name": "pointer MCP joint (knuckle)",
           "type": "Joint",
-          "rotationMatrix": {
-            "type": "Mat4",
-            "operations": [
-              {
-                "type": "rotate",
-                "angle": 15,
-                "unit": "degrees",
-                "axis": "Y"
-              }
-            ]
-          },
           "distanceFromParentJoint": 0.07,
           "yawEnabled": true,
           "pitchEnabled": true,
@@ -133,17 +100,6 @@
             {
               "name": "pointer PIP joint",
               "type": "Joint",
-              "rotationMatrix": {
-                "type": "Mat4",
-                "operations": [
-                  {
-                    "type": "rotate",
-                    "angle": 15,
-                    "unit": "degrees",
-                    "axis": "Y"
-                  }
-                ]
-              },
               "distanceFromParentJoint": 0.038,
               "yawEnabled": false,
               "pitchEnabled": true,
@@ -154,17 +110,6 @@
                 {
                   "name": "pointer DIP joint",
                   "type": "Joint",
-                  "rotationMatrix": {
-                    "type": "Mat4",
-                    "operations": [
-                      {
-                        "type": "rotate",
-                        "angle": 15,
-                        "unit": "degrees",
-                        "axis": "Y"
-                      }
-                    ]
-                  },
                   "distanceFromParentJoint": 0.022,
                   "yawEnabled": false,
                   "pitchEnabled": true,
@@ -255,17 +200,6 @@
         {
           "name": "fourth MCP joint (knuckle)",
           "type": "Joint",
-          "rotationMatrix": {
-            "type": "Mat4",
-            "operations": [
-              {
-                "type": "rotate",
-                "angle": -15,
-                "unit": "degrees",
-                "axis": "Y"
-              }
-            ]
-          },
           "distanceFromParentJoint": 0.055,
           "yawEnabled": true,
           "pitchEnabled": true,
@@ -278,17 +212,6 @@
             {
               "name": "fourth PIP joint",
               "type": "Joint",
-              "rotationMatrix": {
-                "type": "Mat4",
-                "operations": [
-                  {
-                    "type": "rotate",
-                    "angle": -15,
-                    "unit": "degrees",
-                    "axis": "Y"
-                  }
-                ]
-              },
               "distanceFromParentJoint": 0.032,
               "yawEnabled": false,
               "pitchEnabled": true,
@@ -299,17 +222,6 @@
                 {
                   "name": "fourth DIP joint",
                   "type": "Joint",
-                  "rotationMatrix": {
-                    "type": "Mat4",
-                    "operations": [
-                      {
-                        "type": "rotate",
-                        "angle": -15,
-                        "unit": "degrees",
-                        "axis": "Y"
-                      }
-                    ]
-                  },
                   "distanceFromParentJoint": 0.033,
                   "yawEnabled": false,
                   "pitchEnabled": true,
@@ -359,7 +271,7 @@
             "operations": [
               {
                 "type": "rotate",
-                "angle": -45,
+                "angle": -30,
                 "unit": "degrees",
                 "axis": "Y"
               }
@@ -377,17 +289,6 @@
             {
               "name": "pinky PIP joint",
               "type": "Joint",
-              "rotationMatrix": {
-                "type": "Mat4",
-                "operations": [
-                  {
-                    "type": "rotate",
-                    "angle": -45,
-                    "unit": "degrees",
-                    "axis": "Y"
-                  }
-                ]
-              },
               "distanceFromParentJoint": 0.029,
               "yawEnabled": false,
               "pitchEnabled": true,
@@ -398,17 +299,6 @@
                 {
                   "name": "pinky DIP joint",
                   "type": "Joint",
-                  "rotationMatrix": {
-                    "type": "Mat4",
-                    "operations": [
-                      {
-                        "type": "rotate",
-                        "angle": -45,
-                        "unit": "degrees",
-                        "axis": "Y"
-                      }
-                    ]
-                  },
                   "distanceFromParentJoint": 0.02,
                   "yawEnabled": false,
                   "pitchEnabled": true,

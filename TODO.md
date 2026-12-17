@@ -356,6 +356,14 @@ okay I got an arm declared
 
 now time to attach a hand to an arm
 
+debugging notes:
+I see multiple bugs in the helper.js functions
+1. we are modifying the json root object in objectToClassInstance so we cannot cache that object, we should cache the json string instead
+2. scenes are getting cached too, that's expected but against we need to cache the json string not the object
+3. if we declare an object with both fromFile and children, there is a race condition where the fromFile and children prop compete for which is processed first, the prop processed first fills up the object's children array, and then the prop processed second overwrites the children array.
+
+for the last bug, what is the correct behavior? what I was trying to make happen is that I wanted to stick the hand onto the end of the arm, but what I declared in arm-plus-hand.json doesn't do that at all, it is trying to make the hand a child of the base of the arm. we want the base of the hand to be a child of the wrist joint of the arm. I'm not sure what the best way to facilitate that is. it's not straightforward to declare because let's say instead of sticking a hand onto the wrist of an arm, we were trying to stick an arm onto one of the fingers of the hand. in that case, we would have to specifiy which of the fingers we want to stick the finger onto, the arm would also have to correctly be placed onto the finger tip joint, and we may or may not need to handle the finger tip length, meaning decide if the arm would get put right onto the joint or if it should be put onto the finger tip, probably the tip. I don't think there is a good way to do this with json, instead maybe we should make this scene with javascript, so we'll make the arm and hand separately and then directly insert the hand into the scene graph where we want it to be, yes this is the solution. but good thing we tried this because we caught those bugs.
+
 
 
 

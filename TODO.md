@@ -366,6 +366,8 @@ for the last bug, what is the correct behavior? what I was trying to make happen
 
 okay both of those are fixed, let's make a stick figure now, we're going to end up with a stick figure with two right arms, but whatever. to make the right arm a left arm, we will need to go through and flip the joint angle limits, for the hand we will need to flip it and then invert the joint angles as well. after we make a stick figure, then we need to attach the stick figure to the camera, or the camera to the stick figure, so that in first person the user can see their own body if their hands are outstretched or they look down.
 
+It could be funny to build a really uncanny person out of primitive shapes.
+
 
 ### Performance Notes
 
@@ -381,7 +383,7 @@ I profiled and yes time is dominated by Mat4.times, so this is most clearly wher
 
 I updated SceneNode.getLocalTransform to build a matrix in place instead of multiplying t * r * s. This brought fps from average 28 to average 78. Brought SceneObject.draw total time to 91%, SceneNode.getWorldTransform to 86%, Mat4.times to 77%.
 
-
+I updated both SceneNode.getLocalTransform and SceneNode.getWorldTransform to cache their previous result and to be immutable, this was a massive improvement. Brought fps back up to steady 144. SceneObject.draw total time to 46%, SceneNode.getWorldTransform to 27%, Mat4.times not showing up in total time list, so I guess it's 0% over the whole time period since the Mat4.times calls would have only occurred in the first frame, when the cache was invalid.
 
 
 

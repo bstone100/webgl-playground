@@ -1,6 +1,10 @@
 import {SceneRoot} from "../scene-root.js";
 import {importSceneAsNode, makeClassInstanceTreeFromFile} from "../helpers.js";
 import {Line} from "../meshes/line.js";
+import {Point3} from "../math/point3.js";
+import {Mat4} from "../math/mat4.js";
+import {Vec3} from "../math/vec3.js";
+import {SceneNode} from "../scene-node.js";
 
 export async function buildScene(gl) {
     const sceneRoot = new SceneRoot({
@@ -28,41 +32,69 @@ export async function buildScene(gl) {
     // there is still the scenario where for some reason a camera is embedded in the tree, but we'll get to that later, we can assume for now that we are only making cameras as direct children of a SceneRoot, in the future there might be a purpose to have cameras anywhere in the tree so that you can switch between different views of the same scene, or we could render the same scene from different angles in different canvases or framebuffers
     // but for now let's move the camera to be a prop of a scene
 
-    // we're importing a SceneRoot with all of the default nodes it can create turned off
-    // that will leave us with a SceneRoot from which we can now extract all of its children
-    // const rightArmScene = await makeClassInstanceTreeFromFile("./scenes/arm-plus-hand.js", gl, {
-    //     gridVisible: false,
-    //     axesVisible: false,
-    //     groundVisible: false,
-    //     wallsVisible: false,
-    //     camera: null
-    // });
-
-    // we don't want to insert the imported SceneRoot into the scene we're creating because then there would be two SceneRoots, and that doesn't make sense
-    // instead I'm going to pull the children array from the imported scene and insert the children into the children array of the scene we're creating
-    // if I was to instead swap the imported children into a SceneNode then we would be created extra SceneNodes in the hierarchy for no benefit
-
-    // this is the general strategy, but for this scene we know what the children array has
-    // for (const child of armPlusHandScene.children) {
-    //     sceneRoot.addChild(child);
-    // }
-
-    // const rightArmBase = rightArmScene.children[0];
-
     const rightArmScene = await importSceneAsNode("./scenes/arm-plus-hand.js", gl);
     const rightArmBase = rightArmScene.children[0];
     rightArmBase.name = "right arm base";
 
-    // const leftArmScene = await makeClassInstanceTreeFromFile("./scenes/arm-plus-hand.js", gl, {
-    //     gridVisible: false,
-    //     axesVisible: false,
-    //     groundVisible: false,
-    //     wallsVisible: false,
-    //     camera: null
-    // });
     const leftArmScene = await importSceneAsNode("./scenes/arm-plus-hand.js", gl);
     const leftArmBase = leftArmScene.children[0];
     leftArmBase.name = "left arm base";
+
+    // I'm gonna have the man facing the +Z axis
+    const leftLeg = new Line({
+        name: "left leg",
+        p1: new Point3({x: 0.5, y: 0, z: 0}),
+        p2: new Point3({x: 0, y: 0.7, z: 0})
+    }, gl);
+
+    const rightLeg = new Line({
+        name: "right leg",
+        p1: new Point3({x: -0.5, y: 0, z: 0}),
+        p2: new Point3({x: 0, y: 0.7, z: 0})
+    }, gl);
+
+    const torso = new Line({
+        name: "torso",
+        p1: new Point3({x: 0, y: 0.7, z: 0}),
+        p2: new Point3({x: 0, y: 1.2, z: 0})
+    }, gl);
+
+    const head = new Line({
+        name: "head",
+        p1: new Point3({x: 0, y: 1.2, z: 0}),
+        p2: new Point3({x: 0, y: 1.45, z: 0})
+    }, gl);
+
+    leftArmBase.setInitialRotationMatrix(Mat4.rotate({
+        angle: 90,
+        direction: "counterclockwise",
+        unit: "degrees",
+        axis: "Y"
+    }));
+
+    rightArmBase.setInitialRotationMatrix(Mat4.rotate({
+        angle: 90,
+        direction: "clockwise",
+        unit: "degrees",
+        axis: "Y"
+    }));
+
+    leftArmBase.setInitialTranslation(new Vec3({x: 0, y: 1.1, z: 0}));
+    rightArmBase.setInitialTranslation(new Vec3({x: 0, y: 1.1, z: 0}));
+
+    const body = new SceneNode({
+        name: "body",
+        children: [
+            leftLeg,
+            rightLeg,
+            torso,
+            leftArmBase,
+            rightArmBase,
+            head
+        ]
+    });
+
+    sceneRoot.addChild(body);
 
     // now let's make legs, torso, head
     // we can build the other parts with Lines
@@ -106,7 +138,10 @@ export async function buildScene(gl) {
 
     // but back to where we're at in the present moment, we need to decide how much of a body to build and how many joints to place inside of it, and how the camera interacts with it
     // we could start with a simplified model in which we tie pitching the camera to pitching the neck joint, and we tie yawing the camera to yawing the whole body, yes this makes sense, and then over time we will make this simulation more accurate
-
+    // in this model we don't actually rotate the camera at all, the camera is placed within the body hierarchy
+    // we will need to adjust the camera code to handle this fact
+    // so AWSD will move the whole body, yawing the camera will yaw the whole body, pitching the camera will pitch the neck joint
+    // we could consider this to be part of first-person mode, or we could make this another mode like first-person-embodied, or something like that, or make it a flag on the scene to render a body when in first person mode and in that case to place the camera in the correct spot within the body hierarchy
 
 
 

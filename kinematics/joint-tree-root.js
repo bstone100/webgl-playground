@@ -14,7 +14,7 @@ export class JointTreeRoot extends SceneNode {
         super(props)
 
         const {
-            skeletonVisible
+            skeletonVisible = false
         } = props;
 
         this.skeletonVisible = skeletonVisible;

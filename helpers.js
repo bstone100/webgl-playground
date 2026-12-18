@@ -1,5 +1,6 @@
 import {classNameToClass, classToClassName} from "./class-registry.js";
 import {Point3} from "./math/point3.js";
+import {SceneNode} from "./scene-node.js";
 
 export function resizeCanvasToDisplaySize(canvas) {
     const dpr = window.devicePixelRatio;
@@ -235,6 +236,22 @@ export async function makeClassInstanceTreeFromFile(path, gl, props = {}) {
         return buildScene(gl, props);
     }
     return null;
+}
+
+// import a SceneRoot as a SceneNode so it can be placed into another scene
+export async function importSceneAsNode(path, gl) {
+    // load the scene with all the default nodes it can create turned off
+    const sceneRoot = await makeClassInstanceTreeFromFile(path, gl, {
+        gridVisible: false,
+        axesVisible: false,
+        groundVisible: false,
+        wallsVisible: false,
+        camera: null
+    });
+    // now swap the children into a SceneNode
+    // we could just spread the SceneRoot into a SceneNode, the SceneNode will pick up any SceneNode properties like children and name that were set on the SceneRoot
+    // const sceneNode = new SceneNode(sceneRoot);
+    return new SceneNode(sceneRoot);
 }
 
 // this function takes a tree of generic javascript objects and turns it into a tree of class instances

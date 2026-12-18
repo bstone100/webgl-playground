@@ -4,17 +4,22 @@ import {Camera} from "../camera.js";
 import {Mat4} from "../math/mat4.js";
 import {makeClassInstanceTreeFromFile} from "../helpers.js";
 
-export async function buildScene(gl) {
-    const sceneRoot = new SceneRoot({
-        cameraMode: "first-person"
-    }, gl)
+export async function buildScene(gl, props) {
 
     const height = 1.75;
     const cameraPos = new Vec3({x: 5, y: height, z: 5});
-    sceneRoot.addChild(new Camera({
-        translationMatrix: Mat4.translate(cameraPos),
-        rotationMatrix: new Mat4({lookAt: new Vec3({x: 0, y: height, z: 0}), from: cameraPos})
-    }));
+
+    const sceneRoot = new SceneRoot({
+        cameraMode: "first-person",
+        camera: new Camera({
+            translationMatrix: Mat4.translate(cameraPos),
+            rotationMatrix: new Mat4({lookAt: new Vec3({x: 0, y: height, z: 0}), from: cameraPos})
+        }),
+        // spread props into the SceneRoot
+        // this means that the props we're declaring above are to be used when this scene is loaded directly into the editor
+        // but when this scene is being imported into another scene, those props can be overriden by the caller
+        ...props
+    }, gl);
 
     // let's make an arm, and then stick a hand onto the end of it
 

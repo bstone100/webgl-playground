@@ -1,5 +1,9 @@
 export const sceneIndex = [
     {
+        name: "Stick Figure",
+        file: "stick-figure.js"
+    },
+    {
         name: "Arm + Hand",
         file: "arm-plus-hand.js"
     },

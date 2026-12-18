@@ -1,0 +1,135 @@
+import {SceneRoot} from "../scene-root.js";
+import {importSceneAsNode, makeClassInstanceTreeFromFile} from "../helpers.js";
+import {Line} from "../meshes/line.js";
+
+export async function buildScene(gl) {
+    const sceneRoot = new SceneRoot({
+        cameraMode: "first-person"
+    }, gl);
+
+
+    // let's make two hands plus arms
+    // then the rest of the body we'll just use lines, like a stick figure
+    // one line per leg and one for the torso and one for the head, or we could do a sphere or circle for the head lol
+
+
+    // we should try importing the arm-plus-hand.js scene here twice
+    // what should we call that when we are importing a scene into another scene
+    // if we were to directly import another scene, we would end up with a SceneRoot which we don't want
+    // we would either want a blank SceneNode at the import root, or we would just import the SceneRoot's children directly
+    // but we would have to make sure that doesn't include the default children of a SceneRoot like axes, grid, camera
+    // that isn't difficult, just take the children array of the SceneRoot and filter to remove those objects
+
+    // so should we do that or should we make a separate directory for "objects" or "models" that aren't scenes by themselves but are meant to be imported into scenes
+    // I'm thinking we don't want to have a separate directory for objects since then you wouldn't necessarily be able to open them in the editor, and if you were able to open them in the editor then you are basically opening a scene, so might as well have it be a scene, so I think yes you should be able to directly import a scene into other scenes
+    // we could write a function that makes this easier by stripping the default tings, let's do that
+    // or we can move all those default things to be props for a scene root so we can override them all here turning them off
+    // everything except camera already is a prop, so we need to make the camera a prop
+    // there is still the scenario where for some reason a camera is embedded in the tree, but we'll get to that later, we can assume for now that we are only making cameras as direct children of a SceneRoot, in the future there might be a purpose to have cameras anywhere in the tree so that you can switch between different views of the same scene, or we could render the same scene from different angles in different canvases or framebuffers
+    // but for now let's move the camera to be a prop of a scene
+
+    // we're importing a SceneRoot with all of the default nodes it can create turned off
+    // that will leave us with a SceneRoot from which we can now extract all of its children
+    // const rightArmScene = await makeClassInstanceTreeFromFile("./scenes/arm-plus-hand.js", gl, {
+    //     gridVisible: false,
+    //     axesVisible: false,
+    //     groundVisible: false,
+    //     wallsVisible: false,
+    //     camera: null
+    // });
+
+    // we don't want to insert the imported SceneRoot into the scene we're creating because then there would be two SceneRoots, and that doesn't make sense
+    // instead I'm going to pull the children array from the imported scene and insert the children into the children array of the scene we're creating
+    // if I was to instead swap the imported children into a SceneNode then we would be created extra SceneNodes in the hierarchy for no benefit
+
+    // this is the general strategy, but for this scene we know what the children array has
+    // for (const child of armPlusHandScene.children) {
+    //     sceneRoot.addChild(child);
+    // }
+
+    // const rightArmBase = rightArmScene.children[0];
+
+    const rightArmScene = await importSceneAsNode("./scenes/arm-plus-hand.js", gl);
+    const rightArmBase = rightArmScene.children[0];
+    rightArmBase.name = "right arm base";
+
+    // const leftArmScene = await makeClassInstanceTreeFromFile("./scenes/arm-plus-hand.js", gl, {
+    //     gridVisible: false,
+    //     axesVisible: false,
+    //     groundVisible: false,
+    //     wallsVisible: false,
+    //     camera: null
+    // });
+    const leftArmScene = await importSceneAsNode("./scenes/arm-plus-hand.js", gl);
+    const leftArmBase = leftArmScene.children[0];
+    leftArmBase.name = "left arm base";
+
+    // now let's make legs, torso, head
+    // we can build the other parts with Lines
+
+    // sceneRoot.addChild(rightArmBase);
+    // sceneRoot.addChild(leftArmBase);
+
+    // both of the arms are by default laid out straight on the Z axis
+    // we should make the stick figure T posing such that it is standing on the Y axis
+    // its torso and head are aligned with the Y axis, its feet are on the X axis
+    // its arms are aligned with the X axis
+    // its face is either facing +Z or -Z
+    // it doesn't really matter
+    // then the camera needs to be placed at its eye
+
+    // okay let's make the legs first
+    // but before we do that let's decide on the body hierarchy
+    // remember, when the camera moves, we want the arms to move too, such that they don't appear to move at all relative to the camera
+    // if when we rotate the camera we update its rotation matrix directly, then we could make the arms children of the camera, that would make the arms rotate with the camera
+    // we also want the head to rotate with the camera
+    // we do not want the legs and torso to rotate with the camera, most of the time
+    // this actually depends on how much the camera is rotating
+    // meaning that in real life you can rotate your head 90 degrees in either direction, you do this without moving your torso or legs, but if you want to rotate your "camera" in world rotation further than 90 degrees, you have to rotate your torso, and if you want to be comfortable and not twisting your torso, you would then want to rotate your legs too
+    // so in real life the camera direction is a function of a chain of rotations
+    // camera direction in real life is a function of eye rotation, neck rotation, torso rotation, and hip rotation
+    // I think think we could simulate that quite nicely if we wanted to
+    // to simulate that, we would need to place some joints in the body
+    // so the eyes (combined into one) is a joint that can rotate on 2 axes
+    // the neck is a joint that can rotate on 3 axes
+    // the torso is a joint that can I think rotate on 3 axes
+    // the hips (combined into one) is a joint that can rotate on 3 axes
+    // then in real life when we want to look at something, I think it equates to an optimization problem, where we have multiple goals, one goal being to conserve energy and use as little motion as possible, and two being to align our body with the target, which maximizes comfort and minimizes twisting
+    // for example, I think there is a narrow cone, a subset of our field of view cone, for which we prefer to just rotate our eyeballs to track targets, for example a phone screen, beyond that cone, there is a much larger cone where we prefer to rotate our eyeballs and neck simultaneously, this is for something like a computer screen or watching a sporting event from the front row, and then beyond that cone there is another cone where it becomes most preferrable to rotate the eyeballs, neck, and torso, and then another cone where it's best to rotate all 4 joints, and this applies for both pitch and yaw.
+    // and in real life there is no algorithm for this, it is mostly subconscious and partly conscious decisions guiding how we rotate
+    // in real life we are weighing many many constraints, for example our joints all have variable joint limits, that means that the range of motion of our joints depends on the physical position of our limbs and the position of other objects and surfaces touching us
+    // that means the volume of your own body parts constrains the range of motion of each of your joints
+    // and it means if you are for example sitting down in a chair, the chair constrains how much your hips and torso can yaw and pitch
+    // those joints can't pitch back at all, and the neck may or may not be able to pitch back, depending on how high the back of the seat is and how tall the person is
+    // these variable joint limits can all be calculated in real time, but you need more and more information about the world to make the simulation accurate
+    // for example you need an accurate model of a human body, with correctly shaped parts, and you need to know how squishy the body parts are, and you need to have accurate models of objects in the world and how squishy or movable they are
+
+    // but back to where we're at in the present moment, we need to decide how much of a body to build and how many joints to place inside of it, and how the camera interacts with it
+    // we could start with a simplified model in which we tie pitching the camera to pitching the neck joint, and we tie yawing the camera to yawing the whole body, yes this makes sense, and then over time we will make this simulation more accurate
+
+
+
+
+    return sceneRoot;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

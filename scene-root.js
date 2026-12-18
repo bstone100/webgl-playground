@@ -38,7 +38,8 @@ export class SceneRoot extends SceneNode {
             axesVisible = true,
             groundVisible = false,
             wallsVisible = false,
-            cameraMode = "editor" // options: editor, first-person, this is the in-game mode
+            cameraMode = "editor", // options: editor, first-person, this is the in-game mode
+            camera = null
         } = props;
 
         this.gridVisible = gridVisible;
@@ -68,6 +69,12 @@ export class SceneRoot extends SceneNode {
         // we may want to treat this as a desired camera mode but have a separate "active" camera mode private property, meaning for example that before the game starts, we may want the scene to be in editor camera mode, but during the game it's fps mode, but maybe when menus are pulled up its back to editor mode, or at least cursor mode.
 
         this.cameraMode = cameraMode;
+
+        // if a scene is going to declare a camera, it should pass it directly
+        this.#activeCamera = camera;
+        if (this.#activeCamera) {
+            this.addChild(this.#activeCamera);
+        }
 
         this.gl = gl;
 

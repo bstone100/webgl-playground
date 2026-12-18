@@ -6,17 +6,16 @@ import {Camera} from "../camera.js";
 import {Axes} from "../composite-meshes/axes.js";
 
 export function buildScene(gl) {
+    let cameraPos = new Vec3({x: 4, y: 12, z: 4});
     const sceneRoot = new SceneRoot({
         gridVisible: false,
         groundVisible: true,
-        wallsVisible: true
+        wallsVisible: true,
+        camera: new Camera({
+            translationMatrix: Mat4.translate(cameraPos),
+            rotationMatrix: new Mat4({lookAt: new Vec3, from: cameraPos})
+        })
     }, gl);
-
-    let cameraPos = new Vec3({x: 4, y: 12, z: 4});
-    sceneRoot.addChild(new Camera({
-        translationMatrix: Mat4.translate(cameraPos),
-        rotationMatrix: new Mat4({lookAt: new Vec3, from: cameraPos})
-    }));
 
     // shoot two spheres at each other
 

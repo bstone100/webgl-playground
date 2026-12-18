@@ -642,6 +642,13 @@ export class SceneNode {
     // wow that made a huge difference, more than I was expecting
     // fps now averaging 78 from 28 before
 
+    // then I updated getLocalTransform and getWorldTransform to both cache their previous result and that made a massive difference, back up to 144 fps
+
+    // but there are still more optimizations that can be done
+    // Mat4.times can optimize itself for identity matrices, meaning there is no need to do any math at all if one of the two matrices is an identity matrix, just return the other matrix
+    // ideally, a Mat4 will track its own internal state as being identity or not, meaning that Mat4 shouldn't have to repeatedly check all 16 of its cells, rather all modifications to cells should be funneled through one function that will check the new cell value against the identity value of that cell, and then we can set a flag saying that the matrix is no longer identity
+
+
     // these two variables are only to be used as a cache for this.getLocalTransform()
     #glt_cache = {
         localTransformChanged: true,
@@ -651,11 +658,9 @@ export class SceneNode {
         this.#glt_cache.localTransformChanged = true;
     }
 
-    // this function is now immutable, meaning that if the result of this function is going to be different than the last time it was called, we must return a new object refrence, rather than modifying the previous object reference in place
+    // this function is immutable, meaning that if the result of this function is going to be different than the last time it was called, we must return a new object refrence, rather than modifying the previous object reference in place
     getLocalTransform() {
-        // let's make use of a cache
-        // we have this.#localTransformChanged and this.#cachedLocalTransform to work with
-
+        // try to return cached matrix, otherwise build a new matrix
         if (!this.#glt_cache.localTransformChanged && this.#glt_cache.localTransform) {
             return this.#glt_cache.localTransform;
         } else {
@@ -671,36 +676,11 @@ export class SceneNode {
                 [0, 0, 0, 1]
             ]});
 
-            // warning: maybe don't set this to false here as we need to check it in getWorldTransform
             this.#glt_cache.localTransformChanged = false;
 
             return this.#glt_cache.localTransform;
         }
     }
-
-    // caching the above transform is important, but what is more important I think is caching the below transform
-    // the reason is because each child node needs the parent's world transform to calculate its world transform
-    // so if there is a node A with 10 children and we weren't doing any caching, then node A's world transform matrix will end up getting calculated 11+ times, completely redundantly, once for itself and once for each child, and in fact once for each entity in the node's entire subtree, per frame, so way way too much work is happening here
-    // and the work itself is multiplying the ancestor world transforms, which themselves should be cached
-    // so all in all I think the current implementation of this function is highly inefficient and leads to an explosion of matrix multiplication the deeper and broader the scene graph tree is
-    // so we absolutely need to cache the matrix resulting from this function
-    // which leads to the question of how and when do we break the cache to trigger a recalculation
-    // well there are two operands to the below function, the parent world transform and this node's local transform
-    // if either one is modified then the cache should be broken and this function recalculated
-    // a parent world transform is defined recursively meaning that any ancestor node whose local translation changes should cause its world transform cache to be invalidated, which will cause the world transform cache of all children to be invalidated, cascading down its subtree
-    // this means that it is more expensive to transform nodes closer to the root than to leaves, which makes sense
-
-    // we should probably centralize where the local transform can be modified to facilitate setting a flag invalidating the cache
-    // there aren't many places where the local transform is updated, but we should make sure it happens through the same function
-
-    // okay now we have a flag, this.#localTransformChanged
-    // let's make use of it in getLocalTransform() and see what impact that makes on performance
-    // I expect a very modest impact, we won't see major gains until we cache world transform
-    // I see no difference, to be expected, the profile results showed all the work happening in getWorldTransform not getLocalTransform
-
-    // now we need to figure out how to cache the world transform
-    // the goal is to prevent doing a matrix multiplication
-    // we need to know basically ahead of time if doing the multiplication is going to give us the same result as the last time we did it
 
     // these three variables are only to be used as a cache for this.getWorldTransform()
     // let's namespace this to be explicit
@@ -710,18 +690,10 @@ export class SceneNode {
         worldTransform: null
     };
 
-    // I think this should work now, let's test it out and profile it
-    // there should be a massive performance gain since we aren't doing any motion in the stick figure scene which we've been profiling
-    // awesome, just as I expected this fixed everything, back to 144 fps
-
-    // this function is also now immutable, meaning that if result it's going to compute is different from the previous time it was called, this function will return a new object reference rather than mutating the previous object in place
+    // this function is now immutable, meaning that if result it's going to compute is different from the previous time it was called, this function will return a new object reference rather than mutating the previous object in place
+    // this is a general pattern, where we first define what is the core computation done in this function, then we cache by reference all of the operands to that computation plus the result
+    // in this pattern, the operands must be immutable
     getWorldTransform() {
-        // okay I have an idea and it's simpler and actually makes more sense
-        // all we have to do is cache a reference to the previous this.parent.getWorldTransform(), then call it again and check that the reference didn't change
-        // this is a real recursive algorithm and it only relies on getLocalTransform() being an immutable function, meaning that it if its value changes it will return a new Mat4 reference, and if it doesn't change it will return the same Mat4 reference as the last time it was accessed.
-        // we need to do this for both parent.getWorldTransform and this.getLocalTransform because either one changing means we need to remultiply
-        // and then if we remultiply, that will automatically break the cache of any child node because the child node will be comparing its cached parent world Mat4 with the new one it will receive that we just calculated
-
         const currentParentWorldTransform = this.parent ? this.parent.getWorldTransform() : null;
         const currentLocalTransform = this.getLocalTransform();
 

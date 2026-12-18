@@ -107,11 +107,11 @@
     - [ ] investigate the most optimized approach for shading large amounts of objects
     - [x] it seems like we should only need to load a pair of vertex/fragment shaders once
         - [x] refactor code to make only one instance of shader programs and textures
-  - [ ] we are probably doing many unnecessary matrix operations per frame
+  - [x] we are probably doing many unnecessary matrix operations per frame
     - [ ] we can optimize Mat4.times to do no op if either operand is identity
-    - [ ] we should be caching the result of getWorldTransform(), at least during one frame
-        - [ ] the value could get changed within frames, but it should still be cached
-  - [ ] matrix multiply is taking the most self time, as was to be expected
+    - [x] we should be caching the result of getWorldTransform(), at least during one frame
+        - [x] the value could get changed within frames, but it should still be cached
+  - [x] matrix multiply is taking the most self time, as was to be expected
   - [ ] I notice when I leave gravity spheres running for a while, the fps starts to go down after a while, and then it fluctuates in cycles
     - [ ] I wonder if this is due to garbage collection cycles, since we probably create a bunch of garbage every frame with our extensive usage of classes
 - [ ] add a paddle that the user can control and balls can bounce off of

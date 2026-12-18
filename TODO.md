@@ -377,7 +377,9 @@ stick figure with lines + spheres for each joint + axes for each joint: 46 lines
 
 And I tried reducing the resolution of the axis cones and cylinders from 25 to 4 to reduce vertices and this had no effect on the fps, so I'm quite sure it's due to us doing excessive work per object per frame, and specifically, I know that we are doing at least like 6 matrix multiplications per object per frame just to build the world matrix for each object to pass to the shader as a uniform. I've read that in webgl every drawElements call is expensive and objects of the same type should be batched in the same call, or something like that, I will look into this. Also, I need to start optimizing to reduce unnecessary matrix multiplies per frame, we should have flags that indicate if a matrix has changed since the last frame.
 
-I profiled and yes time is dominated by Mat4.times, so this is most clearly where we need to optimize. 95% of total time spent in SceneObject.draw, 93% of total time in SceneNode.getWorldTransform (called from SceneObject.draw), 90% of total time in Mat4.times (called from SceneNode.getWorldTransform). 
+I profiled and yes time is dominated by Mat4.times, so this is most clearly where we need to optimize. 95% of total time spent in SceneObject.draw, 93% of total time in SceneNode.getWorldTransform (called from SceneObject.draw), 90% of total time in Mat4.times (called from SceneNode.getWorldTransform).
+
+I updated SceneNode.getLocalTransform to build a matrix in place instead of multiplying t * r * s. This brought fps from average 28 to average 78. Brought SceneObject.draw total time to 91%, SceneNode.getWorldTransform to 86%, Mat4.times to 77%.
 
 
 

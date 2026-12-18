@@ -18,6 +18,11 @@ export class SceneNode {
     #currentAngularDampening = null;
     #collisionDetectionRan = false;
 
+    // variables for caching matrices
+    #localTransformChanged = true;
+    #cachedLocalTransform = null;
+    #cachedWorldTransform = null;
+
     constructor(props = {}) {
         const {
             name = "",
@@ -50,9 +55,9 @@ export class SceneNode {
         this.rotationMatrix = rotationMatrix;
         this.scaleMatrix = scaleMatrix;
         // these represent the current transform, we can manipulate them however we want during the game
-        this.#currentTranslationMatrix = Mat4.copy(translationMatrix);
-        this.#currentRotationMatrix = Mat4.copy(rotationMatrix);
-        this.#currentScaleMatrix = Mat4.copy(scaleMatrix);
+        this.setLocalTranslationMatrix(Mat4.copy(translationMatrix));
+        this.setLocalRotationMatrix(Mat4.copy(rotationMatrix));
+        this.setLocalScaleMatrix(Mat4.copy(scaleMatrix));
 
         this.linearVelocity = linearVelocity;
         this.#currentLinearVelocity = new Vec3(linearVelocity);
@@ -96,9 +101,9 @@ export class SceneNode {
         // don't reset the camera
         if (this === this.getSceneRoot().getActiveCamera()) return;
 
-        this.#currentTranslationMatrix = Mat4.copy(this.translationMatrix);
-        this.#currentRotationMatrix = Mat4.copy(this.rotationMatrix);
-        this.#currentScaleMatrix = Mat4.copy(this.scaleMatrix);
+        this.setLocalTranslationMatrix(Mat4.copy(this.translationMatrix));
+        this.setLocalRotationMatrix(Mat4.copy(this.rotationMatrix));
+        this.setLocalScaleMatrix(Mat4.copy(this.scaleMatrix));
         this.#currentLinearVelocity = new Vec3(this.linearVelocity);
         this.#currentAngularVelocity = new Vec3(this.angularVelocity);
         this.#currentLinearDampening = this.linearDampening;
@@ -350,7 +355,7 @@ export class SceneNode {
         v = v.times(Math.pow(this.#currentLinearDampening, t)).plus(a.times(t));
 
         this.#currentLinearVelocity = v;
-        this.#currentTranslationMatrix.setTranslation(p);
+        this.setLocalTranslation(p);
 
         // update the rotation of this object using its angular velocity
 
@@ -372,7 +377,7 @@ export class SceneNode {
         }
 
         // new rotation is Rz * Ry * Rx * R
-        this.#currentRotationMatrix = rot;
+        this.setLocalRotationMatrix(rot);
 
         // let's apply some dampening to angular velocity here
         // need to reduce rotVelo by d
@@ -419,7 +424,7 @@ export class SceneNode {
                 sphere.detectCollisions();
 
                 this.#currentLinearVelocity = newLinearVelocity;
-                this.#currentTranslationMatrix.setTranslation(newPos);
+                this.setLocalTranslation(newPos);
 
                 this.#currentAngularVelocity = this.#currentAngularVelocity.times(0.95);
                 this.#currentLinearVelocity = this.#currentLinearVelocity.times(0.95);
@@ -445,7 +450,7 @@ export class SceneNode {
                 if (intersects) {
                     // set velo and pos, they are in local space
                     this.#currentLinearVelocity = newLinearVelocity;
-                    this.#currentTranslationMatrix.setTranslation(newPos);
+                    this.setLocalTranslation(newPos);
 
                     // apply a penalty to this object's velocity and increase the rate of dampening
                     this.#currentAngularVelocity = this.#currentAngularVelocity.times(0.95);
@@ -601,9 +606,9 @@ export class SceneNode {
 
         // now we are ready to do interpolation between the two keyframes
         const currentTransform = lerpTransform(kf1Transform, kf2Transform, tKeyframe, path);
-        this.#currentTranslationMatrix = currentTransform.getTranslationMatrix();
-        this.#currentRotationMatrix = currentTransform.getRotationMatrix();
-        this.#currentScaleMatrix = currentTransform.getScaleMatrix();
+        this.setLocalTranslationMatrix(currentTransform.getTranslationMatrix());
+        this.setLocalRotationMatrix(currentTransform.getRotationMatrix());
+        this.setLocalScaleMatrix(currentTransform.getScaleMatrix());
     }
 
     // let's think about optimizing the following two functions
@@ -638,21 +643,69 @@ export class SceneNode {
     // fps now averaging 78 from 28 before
 
     getLocalTransform() {
-        // return this.#currentTranslationMatrix.times(this.#currentRotationMatrix).times(this.#currentScaleMatrix);
+        // let's make use of a cache
+        // we have this.#localTransformChanged and this.#cachedLocalTransform to work with
+
+        if (!this.#localTransformChanged && this.#cachedLocalTransform) {
+            return this.#cachedLocalTransform;
+        }
+
         const t = this.#currentTranslationMatrix.m;
         const r = this.#currentRotationMatrix.m;
         const s = this.#currentScaleMatrix.m;
-        return new Mat4({m: [
+
+        // recalculate local transform and cache the result
+        this.#cachedLocalTransform = new Mat4({m: [
             [r[0][0] * s[0][0], r[0][1] * s[1][1], r[0][2] * s[2][2], t[0][3]],
             [r[1][0] * s[0][0], r[1][1] * s[1][1], r[1][2] * s[2][2], t[1][3]],
             [r[2][0] * s[0][0], r[2][1] * s[1][1], r[2][2] * s[2][2], t[2][3]],
             [0, 0, 0, 1]
         ]});
+
+        // warning: maybe don't set this to false here as we need to check it in getWorldTransform
+        this.#localTransformChanged = false;
+
+        return this.#cachedLocalTransform;
     }
+
+    // caching the above transform is important, but what is more important I think is caching the below transform
+    // the reason is because each child node needs the parent's world transform to calculate its world transform
+    // so if there is a node A with 10 children and we weren't doing any caching, then node A's world transform matrix will end up getting calculated 11+ times, completely redundantly, once for itself and once for each child, and in fact once for each entity in the node's entire subtree, per frame, so way way too much work is happening here
+    // and the work itself is multiplying the ancestor world transforms, which themselves should be cached
+    // so all in all I think the current implementation of this function is highly inefficient and leads to an explosion of matrix multiplication the deeper and broader the scene graph tree is
+    // so we absolutely need to cache the matrix resulting from this function
+    // which leads to the question of how and when do we break the cache to trigger a recalculation
+    // well there are two operands to the below function, the parent world transform and this node's local transform
+    // if either one is modified then the cache should be broken and this function recalculated
+    // a parent world transform is defined recursively meaning that any ancestor node whose local translation changes should cause its world transform cache to be invalidated, which will cause the world transform cache of all children to be invalidated, cascading down its subtree
+    // this means that it is more expensive to transform nodes closer to the root than to leaves, which makes sense
+
+    // we should probably centralize where the local transform can be modified to facilitate setting a flag invalidating the cache
+    // there aren't many places where the local transform is updated, but we should make sure it happens through the same function
+
+    // okay now we have a flag, this.#localTransformChanged
+    // let's make use of it in getLocalTransform() and see what impact that makes on performance
+    // I expect a very modest impact, we won't see major gains until we cache world transform
+    // I see no difference, to be expected, the profile results showed all the work happening in getWorldTransform not getLocalTransform
+
+    // now we need to figure out how to cache the world transform
+    // the goal is to prevent doing a matrix multiplication
+    // we need to know basically ahead of time if doing the multiplication is going to give us the same result as the last time we did it
 
     getWorldTransform() {
         if (this.parent) {
-            return this.parent.getWorldTransform().times(this.getLocalTransform());
+            // return this.parent.getWorldTransform().times(this.getLocalTransform());
+
+            // we need a flag stating if this.parent.getWorldTransform() changed from the last time we accessed it from here
+            // one thing I'm uncertain about is when do we set these changed flags to false
+            // it seems to me like there could be many times within one frame that different nodes will need to check if a parent's world transform changed from the previous time it was accessed
+            // one idea is we could set these changed flags to false at the end of the frame, like after all calculations have completed
+            // but that isn't satisfactory because we need both of these flags to be relative to this node not the parent node
+            // so I think this node needs to own both flags
+            // the parent node needs to call down into its subtree telling every subtree node to invalidate its flag for the parent world transform
+
+            this.#cachedWorldTransform = this.parent.getWorldTransform().times(this.getLocalTransform());
+            return this.#cachedWorldTransform;
         } else {
             return this.getLocalTransform();
         }
@@ -662,15 +715,25 @@ export class SceneNode {
         return this.#currentTranslationMatrix.getTranslation();
     }
 
+    // funnel all updates to this.#currentTranslationMatrix through the following two functions so we can invalidate cache
+
     setLocalTranslation(vec3) {
+        this.#localTransformChanged = true;
         this.#currentTranslationMatrix.setTranslation(vec3);
+    }
+
+    setLocalTranslationMatrix(mat4) {
+        this.#localTransformChanged = true;
+        this.#currentTranslationMatrix = mat4;
     }
 
     getLocalRotationMatrix() {
         return this.#currentRotationMatrix;
     }
 
+    // funnel all updates to this.#currentRotationMatrix through here so we can invalidate cache
     setLocalRotationMatrix(mat4) {
+        this.#localTransformChanged = true;
         this.#currentRotationMatrix = mat4;
     }
 
@@ -678,15 +741,21 @@ export class SceneNode {
         return this.#currentScaleMatrix.getScale();
     }
 
+    // funnel all local scale changes through here
+    setLocalScaleMatrix(mat4) {
+        this.#localTransformChanged = true;
+        this.#currentScaleMatrix = mat4;
+    }
+
     // this should only be called during the set up of a scene
     setInitialTranslation(vec3) {
         this.translationMatrix.setTranslation(vec3);
-        this.#currentTranslationMatrix.setTranslation(vec3);
+        this.setLocalTranslation(vec3);
     }
 
     setInitialRotationMatrix(mat4) {
         this.rotationMatrix = mat4;
-        this.#currentRotationMatrix = Mat4.copy(mat4);
+        this.setLocalRotationMatrix(Mat4.copy(mat4));
     }
 
     getLinearVelocity() {

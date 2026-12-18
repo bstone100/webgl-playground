@@ -2,6 +2,9 @@ import {SceneNode} from "../scene-node.js";
 import {Line} from "../meshes/line.js";
 import {Point3} from "../math/point3.js";
 import {Sphere} from "../meshes/sphere.js";
+import {Axes} from "../composite-meshes/axes.js";
+import {Mat4} from "../math/mat4.js";
+import {Vec3} from "../math/vec3.js";
 
 export class Skeleton extends SceneNode {
     #lines = [];
@@ -65,7 +68,14 @@ export class Skeleton extends SceneNode {
                 this.#spheres.push(new Sphere({
                     radius: 0.005,
                     color: this.color,
-                    parent: childJoint
+                    parent: childJoint,
+                    children: [
+                        new Axes({
+                            isSelectable: false,
+                            scaleMatrix: Mat4.scale(new Vec3({x: 0.01, y: 0.01, z: 0.01})),
+                            resolution: 4
+                        }, this.gl)
+                    ]
                 }, this.gl));
 
                 // recurse

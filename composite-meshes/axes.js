@@ -6,16 +6,25 @@ export class Axes extends SceneNode {
     constructor(props = {}, gl) {
         super(props);
 
+        const {
+            resolution = 25
+        } = props;
+
+        this.resolution = resolution;
+
         this.#X = new Axis({
             axis: "X",
-            parent: this
+            resolution,
+            parent: this,
         }, gl);
         this.#Y = new Axis({
             axis: "Y",
+            resolution,
             parent: this
         }, gl);
         this.#Z = new Axis({
             axis: "Z",
+            resolution,
             parent: this
         }, gl);
     }

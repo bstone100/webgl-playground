@@ -13,19 +13,23 @@ export class Axis extends SceneNode {
         super(props);
 
         const {
-            axis = "Y"
+            axis = "Y",
+            resolution = 25
         } = props;
 
         this.axis = axis.toUpperCase();
+        this.resolution = resolution;
 
         this.#cylinder = new Cylinder({
             radius: 0.02,
             height: 1,
+            resolution,
             parent: this
         }, gl);
         this.#cone = new Cone({
             radius: 0.04,
             height: 0.1,
+            resolution,
             parent: this
         }, gl);
 

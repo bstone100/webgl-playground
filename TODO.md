@@ -367,6 +367,45 @@ for the last bug, what is the correct behavior? what I was trying to make happen
 okay both of those are fixed, let's make a stick figure now, we're going to end up with a stick figure with two right arms, but whatever. to make the right arm a left arm, we will need to go through and flip the joint angle limits, for the hand we will need to flip it and then invert the joint angles as well. after we make a stick figure, then we need to attach the stick figure to the camera, or the camera to the stick figure, so that in first person the user can see their own body if their hands are outstretched or they look down.
 
 
+### Performance Notes
+
+I observe a huge drop off in performance the more objects are in a scene, and I think it's related to the number of objects, not the number of vertices, meaning I think we are probably doing too much CPU work per object every frame, this was fairly expected.
+
+Rendering stick figure with just lines: around 46 lines, around 144 fps
+stick figure with lines + spheres for each joint: 46 lines + 44 spheres, around 110 fps
+stick figure with lines + spheres for each joint + axes for each joint: 46 lines + 44 spheres + 44 axes (3 * 44 cylinders + 3 * 44 cones), around 28 fps
+
+And I tried reducing the resolution of the axis cones and cylinders from 25 to 4 to reduce vertices and this had no effect on the fps, so I'm quite sure it's due to us doing excessive work per object per frame, and specifically, I know that we are doing at least like 6 matrix multiplications per object per frame just to build the world matrix for each object to pass to the shader as a uniform. I've read that in webgl every drawElements call is expensive and objects of the same type should be batched in the same call, or something like that, I will look into this. Also, I need to start optimizing to reduce unnecessary matrix multiplies per frame, we should have flags that indicate if a matrix has changed since the last frame.
+
+I profiled and yes time is dominated by Mat4.times, so this is most clearly where we need to optimize. 95% of total time spent in SceneObject.draw, 93% of total time in SceneNode.getWorldTransform (called from SceneObject.draw), 90% of total time in Mat4.times (called from SceneNode.getWorldTransform). 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

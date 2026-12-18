@@ -312,23 +312,6 @@ export class SceneNode {
         }
     }
 
-    // let's figure out how to apply gravity
-    // do we want to actually change the default transform of this object, or should the default transform be considered the t = 0 transform,
-    // and we calculate the current position as a function of the start position and time
-    // I think the second option is better because we can scrub through time
-
-    // so if position is a function of time and start position, and then we add gravity, that calculation can go in getLocalTransform
-    // that's the same idea as making position a function of keyframes and time
-    // the
-
-    get initialLocalTransform() {
-        return this.translationMatrix.times(this.rotationMatrix).times(this.scaleMatrix);
-    }
-
-    get currentLocalTransform() {
-        return this.#currentTranslationMatrix.times(this.#currentRotationMatrix).times(this.#currentScaleMatrix);
-    }
-
     // note: could return a Promise that fulfills when the animation finishes
     doSingleAnimation(animation) {
         if (!animation) return;
@@ -623,10 +606,48 @@ export class SceneNode {
         this.#currentScaleMatrix = currentTransform.getScaleMatrix();
     }
 
-    // this function determines where this node is in 3D space given the current time
-    // this is just an interpolation function, don't make any changes to the object's transform or keyframes here
+    // let's think about optimizing the following two functions
+    // the goal is to reduce the number of matrix multiplications per frame
+    // we could cache the result of getLocalTransform, adding a boolean flag that we set when this.#currentTranslationMatrix, this.#currentRotationMatrix, or this.#currentScaleMatrix changes
+    // if the function is called and all the flags are unset, we return the cached matrix from the previous call
+    // furthermore, we don't need the two multiplications to be done in one line
+    // if only the translation was changing every frame, the rotation and scale matrices could be premultiplied and that value cached from frame to frame
+    // likewise if only scale is changing, the translation and rotation matrices could be premultiplied and cached
+
+    // and then looking at these multiplications, I don't think it's necessary to do full multiplication if we're keeping the matrices separate
+    // for example, multiplying a translation matrix by a rotation matrix simply builds a matrix with the rotation from the rotation matrix and the translation from the translation matrix, nothing about the numbers actually changes, the values are just taken from both matrices
+    // and we know how a scale matrix works, it multiplies the basis vectors
+    // so doing rotation matrix times scale matrix just scales the basis vectors
+    // and so if you first did rotation * scale then did translation * (rot * scale), there is really no crazy work going on, the translation values just get stuck into the translation column of the final matrix, they are not affected by the rotation and scale which together make up the basis vector columns
+    // so we don't need to be doing matrix multiplication at all here, it does a lot of extra work for nothing
+    // we can just return a matrix made from the three matrices
+    // the only real work happening is the multiplications when scaling the basis vectors, that is 9 multiplications
+    // that can be avoided as I said by caching the previous rotation and scale and seeing if either changed
+    // and that can be done on a per axis basis
+    // the translation isn't being multiplied so it doesn't as much matter if we cache it
+    // caching translation would be an improvement if we avoid allocating new memory in this function, which we could do
+
+    // that is another point of discussion, we are allocating a lot of memory that doesn't need to be allocated every time we make a new Vec3 or Mat4
+    // getLocalTransform doesn't need to allocate any memory at all, it can be done in place on one Mat4 that carries over from the previous frame
+    // another thing: in Mat4 we store the matrix cells as an array of arrays and then SceneObject.draw calls Mat4.toArray which allocates a Float32Array
+    // this is not needed, we could just allocate one Float32Array in column major order and update it
+    // many of the operations in Mat4 can be optimized by not allocating and memory and doing ops in place
+
+    // let's start by updating getLocalTransform to not do full matrix multiplication and then profile and see how much of a difference that makes
+    // wow that made a huge difference, more than I was expecting
+    // fps now averaging 78 from 28 before
+
     getLocalTransform() {
-        return this.currentLocalTransform;
+        // return this.#currentTranslationMatrix.times(this.#currentRotationMatrix).times(this.#currentScaleMatrix);
+        const t = this.#currentTranslationMatrix.m;
+        const r = this.#currentRotationMatrix.m;
+        const s = this.#currentScaleMatrix.m;
+        return new Mat4({m: [
+            [r[0][0] * s[0][0], r[0][1] * s[1][1], r[0][2] * s[2][2], t[0][3]],
+            [r[1][0] * s[0][0], r[1][1] * s[1][1], r[1][2] * s[2][2], t[1][3]],
+            [r[2][0] * s[0][0], r[2][1] * s[1][1], r[2][2] * s[2][2], t[2][3]],
+            [0, 0, 0, 1]
+        ]});
     }
 
     getWorldTransform() {

@@ -8,13 +8,14 @@ import {SceneNode} from "../scene-node.js";
 import {Color} from "../math/color.js";
 import {Camera} from "../camera.js";
 
-export async function buildScene(gl) {
+export async function buildScene(gl, props) {
     const sceneRoot = new SceneRoot({
         cameraMode: "first-person",
         camera: new Camera({
             translationMatrix: Mat4.translate({x: -.5, y: 2, z: .75}),
             rotationMatrix: new Mat4({lookAt: new Vec3, from: new Vec3({x: -.5, y: 2, z: .75})})
-        })
+        }),
+        ...props
     }, gl);
 
 

@@ -5,6 +5,7 @@ import {Point3} from "../math/point3.js";
 import {Mat4} from "../math/mat4.js";
 import {Vec3} from "../math/vec3.js";
 import {SceneNode} from "../scene-node.js";
+import {Color} from "../math/color.js";
 
 export async function buildScene(gl) {
     const sceneRoot = new SceneRoot({
@@ -44,25 +45,29 @@ export async function buildScene(gl) {
     const leftLeg = new Line({
         name: "left leg",
         p1: new Point3({x: 0.5, y: 0, z: 0}),
-        p2: new Point3({x: 0, y: 0.7, z: 0})
+        p2: new Point3({x: 0, y: 0.7, z: 0}),
+        color: Color.black
     }, gl);
 
     const rightLeg = new Line({
         name: "right leg",
         p1: new Point3({x: -0.5, y: 0, z: 0}),
-        p2: new Point3({x: 0, y: 0.7, z: 0})
+        p2: new Point3({x: 0, y: 0.7, z: 0}),
+        color: Color.black
     }, gl);
 
     const torso = new Line({
         name: "torso",
         p1: new Point3({x: 0, y: 0.7, z: 0}),
-        p2: new Point3({x: 0, y: 1.2, z: 0})
+        p2: new Point3({x: 0, y: 1.2, z: 0}),
+        color: Color.black
     }, gl);
 
     const head = new Line({
         name: "head",
         p1: new Point3({x: 0, y: 1.2, z: 0}),
-        p2: new Point3({x: 0, y: 1.45, z: 0})
+        p2: new Point3({x: 0, y: 1.45, z: 0}),
+        color: Color.black
     }, gl);
 
     leftArmBase.setInitialRotationMatrix(Mat4.rotate({
@@ -81,6 +86,58 @@ export async function buildScene(gl) {
 
     leftArmBase.setInitialTranslation(new Vec3({x: 0, y: 1.1, z: 0}));
     rightArmBase.setInitialTranslation(new Vec3({x: 0, y: 1.1, z: 0}));
+
+    // I want to try rotating some joints
+    // let's bend the elbows to point forward
+
+    // grab the elbow joint
+    const rightElbowJoint = rightArmBase.children[0].children[0];
+
+    // now rotate it 90 degrees about the y axis
+    // r = ry * r
+    let currentRotationRight = rightElbowJoint.getLocalRotationMatrix();
+    const deltaRotationRight = Mat4.rotate({
+        angle: 90,
+        unit: "degrees",
+        axis: "Y"
+    });
+    // currentRotation = deltaRotation.times(currentRotation);
+    // rightElbowJoint.setLocalRotationMatrix(currentRotation);
+
+    // haha that worked and it looks creepy
+    // now do the left arm
+
+    const leftElbowJoint = leftArmBase.children[0].children[0];
+    const deltaRotationLeft = Mat4.rotate({
+        angle: -90,
+        unit: "degrees",
+        axis: "Y"
+    });
+    leftElbowJoint.setLocalRotationMatrix(deltaRotationLeft.times(leftElbowJoint.getLocalRotationMatrix()));
+
+    // good now let's make the elbows animate
+
+    rightElbowJoint.animation = {
+        // duration: 20,
+        // unit: "s",
+        // iterations: "infinite",
+        // path: "spherical",
+        // direction: "alternate",
+        // easing: "ease-in-out-cubic",
+
+        // duration is bugged for some reason
+        duration: 10000,
+        // unit: "s",
+
+        keyframes: [
+            {
+                t: 1,
+                rotationMatrix: deltaRotationRight.times(rightElbowJoint.getLocalRotationMatrix())
+            }
+        ]
+    };
+
+
 
     const body = new SceneNode({
         name: "body",

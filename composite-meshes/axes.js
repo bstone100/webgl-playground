@@ -7,24 +7,43 @@ export class Axes extends SceneNode {
         super(props);
 
         const {
-            resolution = 25
+            resolution,
+            cylinderHeight,
+            cylinderRadius,
+            coneHeight,
+            coneRadius
         } = props;
 
-        this.resolution = resolution;
+        this.cylinderHeight = cylinderHeight;
+        this.cylinderRadius = cylinderRadius;
+        this.coneHeight = coneHeight;
+        this.coneRadius = coneRadius;
 
         this.#X = new Axis({
             axis: "X",
             resolution,
+            cylinderHeight,
+            cylinderRadius,
+            coneHeight,
+            coneRadius,
             parent: this,
         }, gl);
         this.#Y = new Axis({
             axis: "Y",
             resolution,
+            cylinderHeight,
+            cylinderRadius,
+            coneHeight,
+            coneRadius,
             parent: this
         }, gl);
         this.#Z = new Axis({
             axis: "Z",
             resolution,
+            cylinderHeight,
+            cylinderRadius,
+            coneHeight,
+            coneRadius,
             parent: this
         }, gl);
     }

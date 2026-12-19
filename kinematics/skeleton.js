@@ -72,8 +72,12 @@ export class Skeleton extends SceneNode {
                     children: [
                         new Axes({
                             isSelectable: false,
-                            scaleMatrix: Mat4.scale(new Vec3({x: 0.01, y: 0.01, z: 0.01})),
-                            resolution: 4
+                            resolution: 25,
+                            // I tuned these params to make the axes clearly visible
+                            cylinderHeight: 1 / 100,
+                            cylinderRadius: 0.02 / 100 * 2 * 2 * 2,
+                            coneHeight: 0.1 / 100 * 2 * 2 * 2,
+                            coneRadius: 0.04 / 100 * 2 * 2 * 2
                         }, this.gl)
                     ]
                 }, this.gl));

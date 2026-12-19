@@ -322,10 +322,14 @@ export class SceneNode {
         if (!animation) return;
         animation?.keyframes.sort((a, b) => a.t - b.t);
 
+        // we need to save the starting position
         this.#singleShotAnimation = {
             ...animation,
             iterations: 1,
-            startTime: performance.now()
+            startTime: performance.now(),
+            startTranslationMatrix: this.#currentTranslationMatrix,
+            startRotationMatrix: this.#currentRotationMatrix,
+            startScaleMatrix: this.#currentScaleMatrix
         };
     }
 
@@ -486,7 +490,10 @@ export class SceneNode {
             easing = {type: "linear"},
             keyframes = [],
             direction = "forward",
-            path = "linear"
+            path = "linear",
+            startTranslationMatrix = this.translationMatrix,
+            startRotationMatrix = this.rotationMatrix,
+            startScaleMatrix = this.scaleMatrix
         } = animation;
 
         // no keyframes return early
@@ -512,6 +519,8 @@ export class SceneNode {
         }
 
         timeElapsedMs -= delayMs;
+
+        // console.log(timeElapsedMs);
 
         // we're in the delay period, return early
         if (timeElapsedMs < 0) return;
@@ -551,6 +560,8 @@ export class SceneNode {
         // this is a value in [0, 1] that says how far we are through the current iteration
         let tIteration = (timeElapsedMs % durationMs) / durationMs;
 
+        console.log({timeElapsedMs, durationMs, tIteration});
+
         if (direction === "reverse") {
             tIteration = 1 - tIteration;
         } else if (direction === "alternate") {
@@ -579,18 +590,21 @@ export class SceneNode {
         const kf1 = keyframes[kf1Index];
         const kf2 = keyframes[kf2Index];
 
+        // construct keyframe transforms, filling unset properties with the values from the start of the animation
+
         const {
-            translationMatrix: T1 = this.#currentTranslationMatrix,
-            rotationMatrix: R1 = this.#currentRotationMatrix,
-            scaleMatrix: S1 = this.#currentScaleMatrix
+            translationMatrix: T1 = startTranslationMatrix,
+            rotationMatrix: R1 = startRotationMatrix,
+            scaleMatrix: S1 = startScaleMatrix
         } = kf1;
 
         const {
-            translationMatrix: T2 = this.#currentTranslationMatrix,
-            rotationMatrix: R2 = this.#currentRotationMatrix,
-            scaleMatrix: S2 = this.#currentScaleMatrix
+            translationMatrix: T2 = startTranslationMatrix,
+            rotationMatrix: R2 = startRotationMatrix,
+            scaleMatrix: S2 = startScaleMatrix
         } = kf2;
 
+        // update this to not use matrix multiplication
         const kf1Transform = T1.times(R1).times(S1);
         const kf2Transform = T2.times(R2).times(S2);
 

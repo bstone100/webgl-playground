@@ -385,9 +385,31 @@ I updated SceneNode.getLocalTransform to build a matrix in place instead of mult
 
 I updated both SceneNode.getLocalTransform and SceneNode.getWorldTransform to cache their previous result and to be immutable, this was a massive improvement. Brought fps back up to steady 144. SceneObject.draw total time to 46%, SceneNode.getWorldTransform to 27%, Mat4.times not showing up in total time list, so I guess it's 0% over the whole time period since the Mat4.times calls would have only occurred in the first frame, when the cache was invalid.
 
+### Stick Figure Notes
 
+I'm going to now resume working on the stick figure. We should try rotating its joints.
 
+I am observing that animation timing seems to be incorrect, I am seeing some animations happen too fast. For random-tori.js I observe the total animation taking 35 s when it should be 40 ms, for stick figure if I set duration to 1000 ms it looks correct, but if I set it to 10000 ms, it only takes about 2 s to complete, if I set it to 100000 ms, it takes around 3 s to complete, completely wrong.
 
+My suspicion is that delta time is being incremented more frequently than it should be, maybe in a non linear fashion, this would be caused by SceneRoot.updateSubtreeTransform being called more than once per frame. It's possible that in stick-figure.js when we import arm-plus-hand.js, its SceneRoot isn't properly being deleted, so we might have an extra SceneRoot in there somewhere. This is my top lead, let's investigate.
+
+I see correct values for time elapsed in SceneNode.animateForward, timeElapsedMs, durationMs, tIteration all look correct. Okay I see the problem, the problem is how we are filling in the transform for missing keyframes and keyframes with missing properties. Right now this is the code:
+
+const {
+translationMatrix: T1 = this.#currentTranslationMatrix,
+rotationMatrix: R1 = this.#currentRotationMatrix,
+scaleMatrix: S1 = this.#currentScaleMatrix
+} = kf1;
+
+const {
+    translationMatrix: T2 = this.#currentTranslationMatrix,
+    rotationMatrix: R2 = this.#currentRotationMatrix,
+    scaleMatrix: S2 = this.#currentScaleMatrix
+} = kf2;
+
+this is totally wrong because as you slerp toward the next keyframe, the current transform changes, so then in the next frame the default properties for the same keyframe are different from what they were in the previous frame, for the same keyframe. If a keyframe's values are unstable from frame to frame then you cannot interpolate at all, a keyframe's values must be static to do interpolation. I think multiple fixes are needed, first we have to remove the current transform as the default values, we could replace it with the node's initial transform, although that's not ideal. What's ideal is that the default should be filled with the values snapshotted from when the animation was first set on the object, or when the animation first started to play. We can handle this automatically in doSingleAnimation. For the SceneNode.animation property, if its set in the SceneNode constructor, then the snapshot is the initial transform, if we want to set SceneNode.animation later, then it should be done through a function that can take a snapshot. But wait, are we assuming that SceneNode.animation can only be set before the game starts. Yes we are, and that is the correct assumption. So really this problem isn't that complicated, for SceneNode.animation use the initial values as snapshot, for single shot animation, take a snapshot before starting and use that as default.  
+
+Okay that was an easy fix.
 
 
 

@@ -6,10 +6,15 @@ import {Mat4} from "../math/mat4.js";
 import {Vec3} from "../math/vec3.js";
 import {SceneNode} from "../scene-node.js";
 import {Color} from "../math/color.js";
+import {Camera} from "../camera.js";
 
 export async function buildScene(gl) {
     const sceneRoot = new SceneRoot({
-        cameraMode: "first-person"
+        cameraMode: "first-person",
+        camera: new Camera({
+            translationMatrix: Mat4.translate({x: -.5, y: 2, z: .75}),
+            rotationMatrix: new Mat4({lookAt: new Vec3, from: new Vec3({x: -.5, y: 2, z: .75})})
+        })
     }, gl);
 
 
@@ -118,17 +123,11 @@ export async function buildScene(gl) {
     // good now let's make the elbows animate
 
     rightElbowJoint.animation = {
-        // duration: 20,
-        // unit: "s",
-        // iterations: "infinite",
-        // path: "spherical",
-        // direction: "alternate",
-        // easing: "ease-in-out-cubic",
-
-        // duration is bugged for some reason
-        duration: 10000,
-        // unit: "s",
-
+        duration: 1,
+        unit: "s",
+        iterations: "infinite",
+        direction: "alternate",
+        easing: "ease-in-out-cubic",
         keyframes: [
             {
                 t: 1,
@@ -136,8 +135,6 @@ export async function buildScene(gl) {
             }
         ]
     };
-
-
 
     const body = new SceneNode({
         name: "body",

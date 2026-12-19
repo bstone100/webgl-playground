@@ -260,7 +260,7 @@ export class SceneRoot extends SceneNode {
 
         // walk speed and run speed, I'm just trying values to see what feels right
         // these should be parameters of the scene
-        const speed = shiftDown ? 7 : 4;
+        const speed = shiftDown ? 7 : 2;
         const distance = speed * this.#deltaTime / 1000; // deltaTime is in ms
 
         // move distance meters in the walkDir direction

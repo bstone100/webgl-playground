@@ -254,6 +254,20 @@ export class Mat4 {
         }
     }
 
+    // merge t, r, s matrices using 9 multiplications instead of 128 from t * r * s
+    static merge(translationMatrix, rotationMatrix, scaleMatrix) {
+        const t = translationMatrix.m;
+        const r = rotationMatrix.m;
+        const s = scaleMatrix.m;
+
+        return new Mat4({m: [
+            [r[0][0] * s[0][0], r[0][1] * s[1][1], r[0][2] * s[2][2], t[0][3]],
+            [r[1][0] * s[0][0], r[1][1] * s[1][1], r[1][2] * s[2][2], t[1][3]],
+            [r[2][0] * s[0][0], r[2][1] * s[1][1], r[2][2] * s[2][2], t[2][3]],
+            [0, 0, 0, 1]
+        ]});
+    }
+
     times(val) {
         if (val instanceof Vec4) {
             return new val.constructor({

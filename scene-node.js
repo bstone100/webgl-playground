@@ -520,8 +520,6 @@ export class SceneNode {
 
         timeElapsedMs -= delayMs;
 
-        // console.log(timeElapsedMs);
-
         // we're in the delay period, return early
         if (timeElapsedMs < 0) return;
 
@@ -559,8 +557,6 @@ export class SceneNode {
 
         // this is a value in [0, 1] that says how far we are through the current iteration
         let tIteration = (timeElapsedMs % durationMs) / durationMs;
-
-        console.log({timeElapsedMs, durationMs, tIteration});
 
         if (direction === "reverse") {
             tIteration = 1 - tIteration;
@@ -605,8 +601,8 @@ export class SceneNode {
         } = kf2;
 
         // update this to not use matrix multiplication
-        const kf1Transform = T1.times(R1).times(S1);
-        const kf2Transform = T2.times(R2).times(S2);
+        const kf1Transform = Mat4.merge(T1, R1, S1);
+        const kf2Transform = Mat4.merge(T2, R2, S2);
 
         // this is a value in [0, 1] that says how far we are in between the two keyframes
         let tKeyframe = (tIteration - kf1.t) / (kf2.t - kf1.t);
@@ -678,18 +674,8 @@ export class SceneNode {
         if (!this.#glt_cache.localTransformChanged && this.#glt_cache.localTransform) {
             return this.#glt_cache.localTransform;
         } else {
-            const t = this.#currentTranslationMatrix.m;
-            const r = this.#currentRotationMatrix.m;
-            const s = this.#currentScaleMatrix.m;
-
             // recalculate local transform and cache the result
-            this.#glt_cache.localTransform = new Mat4({m: [
-                [r[0][0] * s[0][0], r[0][1] * s[1][1], r[0][2] * s[2][2], t[0][3]],
-                [r[1][0] * s[0][0], r[1][1] * s[1][1], r[1][2] * s[2][2], t[1][3]],
-                [r[2][0] * s[0][0], r[2][1] * s[1][1], r[2][2] * s[2][2], t[2][3]],
-                [0, 0, 0, 1]
-            ]});
-
+            this.#glt_cache.localTransform = Mat4.merge(this.#currentTranslationMatrix, this.#currentRotationMatrix, this.#currentScaleMatrix);
             this.#glt_cache.localTransformChanged = false;
 
             return this.#glt_cache.localTransform;

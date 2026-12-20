@@ -142,10 +142,6 @@ export async function buildScene(gl, props) {
 
     // a few notes
     // first of all I now think you actually can roll your shoulder in a 90 degree range, that's what you do when pitching a baseball, that's the rotator cuff, so you can actually rotate a shoulder on 3 axes which is what I thought initially
-    // and then importantly, I'm trying to animate rotation on the Z axis but it's not working
-    // I am quite sure this is due to the lerpTransform code trying to slerp the Z basis vector then reconstruct the X and Y vectors
-    // this approach is wrong as it can't handle roll
-    // we need to find the correct implementation for a matrix, or switch to a quaternion
 
     // I want to roll the shoulder forward like in a baseball pitching motion using the rotator cuff
     // this should be a positive (counterclockwise) rotation about the Z axis

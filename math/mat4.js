@@ -153,6 +153,9 @@ export class Mat4 {
 
         // note: it's probably better to do this using Math.atan2
 
+        // this may be bugged, I notice that we haven't handled the possibility of there being scale in this matrix
+        // we should first extract the rotation matrix from this matrix
+
         const y = Math.asin(-this.X.z);
         const x = Math.asin(this.Y.z / Math.cos(y));
         const z = Math.asin(this.X.y / Math.cos(y));

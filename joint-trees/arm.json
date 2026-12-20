@@ -7,11 +7,13 @@
       "type": "Joint",
       "yawEnabled": true,
       "pitchEnabled": true,
-      "rollEnabled": false,
+      "rollEnabled": true,
       "yawMax": 100,
       "yawMin": -45,
       "pitchMax": 135,
       "pitchMin": -90,
+      "rollMax": 90,
+      "rollMin": -45,
       "children": [
         {
           "name": "elbow joint",

@@ -411,7 +411,26 @@ this is totally wrong because as you slerp toward the next keyframe, the current
 
 Okay that was an easy fix.
 
+### More Performance Notes
 
+I've got a scene running with 8 stick figures all perpetually animating their elbow joint back and forth, and we're averaging around 55 fps. I'm going to do some profiling to see what's taking the most time. I'm not surprised that this is where fps starts to drop off because the elbow joint transforming every frame will cascade down to all geometry in the hand, so every node in subtree of the elbow joint will need to recalculate its world transform every frame, I'm not sure if there is any getting around this fact, but let's think, and let's profile. Also, even without the animations running this scene is averaging 85 fps.
+
+With no animation running, before the game is started:
+self time:
+SceneNode.getWorldTransform 29%
+SceneObject.draw 17.4%
+gl.uniformMatrix4fv 11.7%
+SceneNode.resetFrameFlags 7.8%
+SceneNode.getSubtreeObjectsOfType 7.7%
+gl.drawElements 7%
+gl.uniform4fv 3.6%
+gl.bindVertexArray 3.4%
+
+I don't quite understand why getWorldTransform is taking so much self time without any animation happening, I thought the transforms should be stable and this function would return quickly. But I think it's the recursion aspect of that function that causes it to occupy so much time, specifically when it calls this.parent.getWorldTransform, which would in turn call this.parent.getWorldTransform on its parent, and so on, down to the root of the tree. In the current implementation this is necessary because we're comparing by reference, so we need the result of this.parent.getWorldTransform, which needs to do a comparison to its parent's matrix, etc down the tree. So perhaps we could improve this function by making it not have to recurse all the way down the tree every time, like if we used an additional boolean flag like how we do for invalidating the getLocalTransform cache.
+
+I did an incomplete update to caching where I eliminated any recursive getWorldTransform call after it first changed, this prevents animation from running, but I wanted to see the profiling results, and what happens is that it does greatly reduce self time of SceneObject.draw and SceneNode.getWorldTransform, so we can see more clearly what takes the most time. So I should say first off something I'm noticing is that recursive functions that traverse the whole tree every frame are big time takers, this is not a surprise, I think the general strategy for avoiding having to recurse the whole scene graph is to notify nodes right when some info changes, in other words, whenever some info changes, everyone who needs that info should be notified immediately. If you don't notify them, they will need to fetch this info by traversing the graph every time they want to read the info. But then beyond the issue of recursive functions, after reducing getWorldTransform, the number one function for self time is gl.uniformMatrix4fv at 25% then gl.drawElements at 18%, then gl.uniform4fv at 11%. Before I forget, something to note is that we can and should use multithreading to improve performance, we can use web workers to divide up expensive work across multiple threads. Back to what I was talking about, it's not unexpected that the gl functions take up a lot of time. I've read things saying that you want to reduce drawElements calls as much as possible, and maybe batch them somehow for objects of the same type, whatever that means. As for passing in matrix uniforms to shaders, I don't really know, not sure how you can reduce that. Let me complete what I was trying to implement.
+
+Okay I finished this update and yes there is a performance improvement, the change I made was to make the matrix caching code more efficient so there is no longer any recursive call in the case where the transform didn't change. Now averaging 70 fps for the people scene duration animation, that's 8 elbows animating at once. Averaging around 95 fps before the game is started. I think we can do better than this, but it's a good imrovement. Probably the next rounds of optimization should target possibly batching webgl calls, multithreading, or further reducing recursion.
 
 
 

@@ -660,54 +660,93 @@ export class SceneNode {
 
 
     // these two variables are only to be used as a cache for this.getLocalTransform()
-    #glt_cache = {
-        localTransformChanged: true,
-        localTransform: null,
-    };
-    #invalidate_glt_cache() {
-        this.#glt_cache.localTransformChanged = true;
-    }
+    // #glt_cache = {
+    //     localTransformChanged: true,
+    //     localTransform: null,
+    // };
+    // #invalidate_glt_cache() {
+    //     this.#glt_cache.localTransformChanged = true;
+    //
+    //     // I think perhaps we can optimize our scene graph some more if we can notify the child nodes here that their parent changed
+    //     // and this would need to go recursively to the tree leaves
+    //     // maybe we can have a unified flag saying that this node's transform changed since it's implied that a local change means the world transform changed which means that for this node's children, their parent's world transform changed
+    //     // so its all the same thing, so there could be just one flag, let's try that, don't compare by reference anymore
+    // }
+
+
 
     // this function is immutable, meaning that if the result of this function is going to be different than the last time it was called, we must return a new object refrence, rather than modifying the previous object reference in place
     getLocalTransform() {
         // try to return cached matrix, otherwise build a new matrix
-        if (!this.#glt_cache.localTransformChanged && this.#glt_cache.localTransform) {
-            return this.#glt_cache.localTransform;
-        } else {
-            // recalculate local transform and cache the result
-            this.#glt_cache.localTransform = Mat4.merge(this.#currentTranslationMatrix, this.#currentRotationMatrix, this.#currentScaleMatrix);
-            this.#glt_cache.localTransformChanged = false;
 
-            return this.#glt_cache.localTransform;
-        }
+        // we're not doing much real work here, we can can skip caching and just return a merged transform from t, r, s
+
+        return Mat4.merge(this.#currentTranslationMatrix, this.#currentRotationMatrix, this.#currentScaleMatrix);
+
+
+        // if (!this.#glt_cache.localTransformChanged && this.#glt_cache.localTransform) {
+        //     return this.#glt_cache.localTransform;
+        // } else {
+        //     // recalculate local transform and cache the result
+        //     this.#glt_cache.localTransform = Mat4.merge(this.#currentTranslationMatrix, this.#currentRotationMatrix, this.#currentScaleMatrix);
+        //     this.#glt_cache.localTransformChanged = false;
+        //
+        //     return this.#glt_cache.localTransform;
+        // }
     }
 
     // these three variables are only to be used as a cache for this.getWorldTransform()
     // let's namespace this to be explicit
-    #gwt_cache = {
-        parentWorldTransform: null,
-        localTransform: null,
-        worldTransform: null
-    };
+    // #gwt_cache = {
+    //     parentWorldTransform: null,
+    //     localTransform: null,
+    //     worldTransform: null
+    // };
+
+    // unified flag and single cache
+    #transformChanged = true;
+    #cachedWorldTransform = null;
+
+    // recursive
+    setTransformChanged() {
+        this.#transformChanged = true;
+        // we're telling every subtree node that its own transform is now dirty and needs recalculation
+        // only doing an actual recalculation can unset a node's flag
+        if (this.children) {
+            for (const child of this.children) {
+                child.setTransformChanged();
+            }
+        }
+    }
 
     // this function is now immutable, meaning that if result it's going to compute is different from the previous time it was called, this function will return a new object reference rather than mutating the previous object in place
     // this is a general pattern, where we first define what is the core computation done in this function, then we cache by reference all of the operands to that computation plus the result
     // in this pattern, the operands must be immutable
     getWorldTransform() {
-        const currentParentWorldTransform = this.parent ? this.parent.getWorldTransform() : null;
-        const currentLocalTransform = this.getLocalTransform();
 
-        // compare current and cached parent world and local matrices by reference
-        // if either reference changed, then we need to do matrix multiplication and update the cache
-        if (this.#gwt_cache.parentWorldTransform === currentParentWorldTransform &&
-            this.#gwt_cache.localTransform === currentLocalTransform &&
-            this.#gwt_cache.worldTransform) {
-            return this.#gwt_cache.worldTransform;
+        // this function can still be optimized more, I think
+        // the call to this.parent.getWorldTransform causes this function to recurse all the way to the root node of this scene
+        // and even though in the happy case it's just doing some reference comparison ops (===), this is adds more and more computation time the deeper the scene graph tree is
+        // so if we can avoid doing a recursive call in the happy case, that would be ideal
+        // the happy case is when no ancestor nodes have changed their local transform since the last time we needed that information here
+        // I'm thinking that in order to eliminate a recursive call here, we will need to know right here if any ancestor has changed its local transform
+        // and I think the only way we could know that information is if when a node changes its local transform, it notifies its entire subtree, so its whole subtree will already have that information
+        // now, we need to get into the specifics of that idea, but we could start here by writing the best case scenario
+        // so here ideally we can skip a call to this.parent.getWorldTransform by checking some boolean flag, let me write that
+        // we can still compare local transform by reference since that is a cheap operation because it's not recursive
+
+
+        // okay so I want to try using one unified transform changed flag right here
+        // we do still need to cache the previous value though
+
+        if (!this.#transformChanged && this.#cachedWorldTransform) {
+            return this.#cachedWorldTransform;
         } else {
-            this.#gwt_cache.parentWorldTransform = currentParentWorldTransform;
-            this.#gwt_cache.localTransform = currentLocalTransform;
-            this.#gwt_cache.worldTransform = this.parent ? currentParentWorldTransform.times(currentLocalTransform) : currentLocalTransform;
-            return this.#gwt_cache.worldTransform;
+            // we need to recalculate world transform
+            this.#cachedWorldTransform = this.parent ? this.parent.getWorldTransform().times(this.getLocalTransform()) : this.getLocalTransform();
+            // unset flag
+            this.#transformChanged = false;
+            return this.#cachedWorldTransform;
         }
     }
 
@@ -718,12 +757,16 @@ export class SceneNode {
     // funnel all updates to this.#currentTranslationMatrix through the following two functions so we can invalidate cache
 
     setLocalTranslation(vec3) {
-        this.#invalidate_glt_cache();
+        // this.#invalidate_glt_cache();
+        // this.#transformChanged = true;
+        this.setTransformChanged();
         this.#currentTranslationMatrix.setTranslation(vec3);
     }
 
     setLocalTranslationMatrix(mat4) {
-        this.#invalidate_glt_cache();
+        // this.#invalidate_glt_cache();
+        // this.#transformChanged = true;
+        this.setTransformChanged();
         this.#currentTranslationMatrix = mat4;
     }
 
@@ -733,7 +776,9 @@ export class SceneNode {
 
     // funnel all updates to this.#currentRotationMatrix through here so we can invalidate cache
     setLocalRotationMatrix(mat4) {
-        this.#invalidate_glt_cache();
+        // this.#invalidate_glt_cache();
+        // this.#transformChanged = true;
+        this.setTransformChanged();
         this.#currentRotationMatrix = mat4;
     }
 
@@ -743,7 +788,9 @@ export class SceneNode {
 
     // funnel all local scale changes through here
     setLocalScaleMatrix(mat4) {
-        this.#invalidate_glt_cache();
+        // this.#invalidate_glt_cache();
+        // this.#transformChanged = true;
+        this.setTransformChanged();
         this.#currentScaleMatrix = mat4;
     }
 

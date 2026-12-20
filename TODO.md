@@ -432,7 +432,11 @@ I did an incomplete update to caching where I eliminated any recursive getWorldT
 
 Okay I finished this update and yes there is a performance improvement, the change I made was to make the matrix caching code more efficient so there is no longer any recursive call in the case where the transform didn't change. Now averaging 70 fps for the people scene duration animation, that's 8 elbows animating at once. Averaging around 95 fps before the game is started. I think we can do better than this, but it's a good imrovement. Probably the next rounds of optimization should target possibly batching webgl calls, multithreading, or further reducing recursion.
 
+I see some folks online talking about "instanced drawing" where it seems like instead of uniforms you pack the uniforms into an attribute buffer, or something like that, so you can draw all objects of one type with one draw call.
 
+There is a lot of good info in Google I/O 2011: WebGL Techniques and Performance. For example, he is suggesting for objects using the same shader program, run them back to back to skip extra gl.useProgram calls. And he says to share attributes for the same object type, that means use the same vertices for all spheres, that means we would need to change our current code that makes sphere vertices depend on the sphere radius, this could of course be replaced by scaling the sphere. The same applies for cones and cylinders, we could replace custom vertices with just scaling, cube too. Torus I think you have to make special vertices, you can't replace with just scaling. Line, needs custom vertices. And he says try to share uniforms which we're already doing, sort of.
+
+But anyways I will get back to performance when I hit more slowdowns, for now I'm going to go back to the stick figure and turn it into a real man.
 
 
 

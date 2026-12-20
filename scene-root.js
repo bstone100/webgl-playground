@@ -376,6 +376,14 @@ export class SceneRoot extends SceneNode {
         this.#activeCamera = camera;
     }
 
+    // note: the following three functions are inefficient, we should not need to traverse the whole scene graph every frame to identify lights
+    // we should at all times have an up to date list of lights
+    // that means we need to be tracking when lights are added to and removed from the scene
+    // we could do that in SceneNode.addChild
+    // perhaps any time addChild is called, a message should be relayed to the SceneRoot
+    // and maybe not just the SceneRoot, perhaps all SceneNodes should be maintaining lists of the cameras and lights present in their whole subtree
+    // and then when a tree is merged into another tree, the root can merge in the lists from the previous root
+
     getPointLights() {
         const pointLights = [];
         this.getSubtreeObjectsOfType(PointLight, pointLights);

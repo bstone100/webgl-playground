@@ -543,14 +543,28 @@ export class SceneNode {
             });
         }
 
-        // if there is only one keyframe and it's at t = 0, then add a duplicate of it at t = 1
-        // the object will do the one keyframe's pose the whole time
-        if (keyframes.length === 1 && keyframes[0].t === 0) {
+        // let's also insert a keyframe at t = 1 if there isn't one
+        // we could either set it to the default transform or we could set it to the transform of the last keyframe
+        // I think we should do the last keyframe
+        // actually I think we should do the default transform
+        if (keyframes.at(-1).t !== 1) {
+            // keyframes.push({
+            //     ...keyframes.at(-1),
+            //     t: 1
+            // });
             keyframes.push({
-                ...keyframes[0],
-                t: 1,
+                t: 1
             });
         }
+
+        // if there is only one keyframe and it's at t = 0, then add a duplicate of it at t = 1
+        // the object will do the one keyframe's pose the whole time
+        // if (keyframes.length === 1 && keyframes[0].t === 0) {
+        //     keyframes.push({
+        //         ...keyframes[0],
+        //         t: 1,
+        //     });
+        // }
 
         // this is a value in [0, 1] that says how far we are through the current iteration
         let tIteration = (timeElapsedMs % durationMs) / durationMs;

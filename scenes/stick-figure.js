@@ -68,27 +68,19 @@ export async function buildScene(gl, props) {
     rightArmBase.setInitialTranslation(new Vec3({x: -0.22, y: 0.1, z: 0}));
 
     const animationProps = {
-        duration: 0.5,
+        duration: 0.35,
         unit: "s",
         iterations: "infinite",
         direction: "alternate",
         easing: "ease-in-out-cubic",
     };
 
-    // I'm gonna have the man facing the +Z axis
-    // const leftLeg = new Line({
-    //     name: "left leg",
-    //     p1: new Point3({x: 0.5, y: 0, z: 0}),
-    //     p2: new Point3({x: 0, y: 0.7, z: 0}),
-    //     color: Color.black
-    // }, gl);
-
     // let's make the left leg properly as a joint tree
     // the first joint is the hip, then the knee, then the ankle
 
     // I measured right leg joint limits
     // for left leg, yaw values swap min a max
-    // pitch is the same
+    // pitch doesn't change
     // roll swap values
 
     const leftLegBase = new JointTreeRoot({
@@ -147,28 +139,18 @@ export async function buildScene(gl, props) {
     const leftHipJoint = leftLegBase.children[0];
     const leftKneeJoint = leftLegBase.children[0].children[0];
 
-    leftHipJoint.animation = {
-        // ...animationProps,
-        duration: 2.0,
+    const legAnimationProps = {
+        duration: animationProps.duration * 4,
         unit: "s",
         iterations: "infinite",
-        // direction: "alternate",
-        // easing: "ease-in-out-cubic",
+        easing: animationProps.easing
+    };
+
+    leftHipJoint.animation = {
+        ...legAnimationProps,
         // first half of animation t = 0 to t = .5, bring knee up then down
-        // second half of animation, keep foot down on ground
-
-        // okay I'm seeing totally wacked out motion here, I'm going to debug
-        // the expected behavior is this joint animates from xrot 0 to xrot -90 from t = 0 to t = 0.25, and from xrot -90 to xrot 0 from t = 0.25 to t = 0.5
-        // I mean this is most likely our lerpTransform being wrong
-        // but I'm curious
-        // it is actually seeming like an issue with animationForward
-        // yes found the bug it was pulling the wrong keyframes
-
+        // second half of animation, keep foot down on ground while the other leg does the same animation
         keyframes: [
-            {
-                t: 0,
-                rotationMatrix: new Mat4
-            },
             {
                 t: 0.25,
                 rotationMatrix: Mat4.rotate({
@@ -180,40 +162,23 @@ export async function buildScene(gl, props) {
             {
                 t: 0.5,
                 rotationMatrix: new Mat4
-            },
-            {
-                t: 1,
-                rotationMatrix: new Mat4
             }
         ]
     };
 
     leftKneeJoint.animation = {
-        // ...animationProps,
-        duration: 2.0,
-        unit: "s",
-        iterations: "infinite",
-        // direction: "alternate",
-        // easing: "ease-in-out-cubic",
+        ...legAnimationProps,
         keyframes: [
-            {
-                t: 0,
-                rotationMatrix: new Mat4
-            },
             {
                 t: 0.25,
                 rotationMatrix: Mat4.rotate({
-                    angle: 89,
+                    angle: 90,
                     unit: "degrees",
                     axis: "X"
                 })
             },
             {
                 t: 0.5,
-                rotationMatrix: new Mat4
-            },
-            {
-                t: 1,
                 rotationMatrix: new Mat4
             }
         ]
@@ -272,33 +237,43 @@ export async function buildScene(gl, props) {
     const rightHipJoint = rightLegBase.children[0];
     const rightKneeJoint = rightLegBase.children[0].children[0];
 
-    // rightHipJoint.animation = {
-    //     ...animationProps,
-    //     keyframes: [
-    //         {
-    //             t: 1,
-    //             rotationMatrix: Mat4.rotate({
-    //                 angle: -90,
-    //                 unit: "degrees",
-    //                 axis: "X"
-    //             })
-    //         }
-    //     ]
-    // };
-    //
-    // rightKneeJoint.animation = {
-    //     ...animationProps,
-    //     keyframes: [
-    //         {
-    //             t: 1,
-    //             rotationMatrix: Mat4.rotate({
-    //                 angle: 90,
-    //                 unit: "degrees",
-    //                 axis: "X"
-    //             })
-    //         }
-    //     ]
-    // };
+    rightHipJoint.animation = {
+        ...legAnimationProps,
+        // first half of animation t = 0 to t = .5, bring left knee up then down
+        // second half of animation, keep foot down on ground while the other leg does the same animation
+        keyframes: [
+            {
+                t: 0.5,
+                rotationMatrix: new Mat4
+            },
+            {
+                t: 0.75,
+                rotationMatrix: Mat4.rotate({
+                    angle: -90,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            }
+        ]
+    };
+
+    rightKneeJoint.animation = {
+        ...legAnimationProps,
+        keyframes: [
+            {
+                t: 0.5,
+                rotationMatrix: new Mat4
+            },
+            {
+                t: 0.75,
+                rotationMatrix: Mat4.rotate({
+                    angle: 90,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            },
+        ]
+    };
 
 
     // now put both legs in a parent node
@@ -314,22 +289,6 @@ export async function buildScene(gl, props) {
 
     // now let's move the legs base up to hip height
     legsBase.setInitialTranslation({y: 0.91});
-
-
-    // const rightLeg = new Line({
-    //     name: "right leg",
-    //     p1: new Point3({x: -0.5, y: 0, z: 0}),
-    //     p2: new Point3({x: 0, y: 0.7, z: 0}),
-    //     color: Color.black
-    // }, gl);
-
-    // let's replace the torso line with a joint tree containing two joints, this represents the spine/torso
-    // the first joint represents the hip axis, it's just a point of rotation, it doesn't exactly correspond to any muscle, I think
-    // I think there is a large number of muscles that contribut to rotation about this joint
-    // and then the second joint is a point of rotation for the upper torso, again this doesn't correspond to a physical joint in the same way that the limbs have joints
-    // I will do the legs and feet next
-
-    // again I want Z pointing forward
 
     const torsoBase = new JointTreeRoot({
         children: [
@@ -365,27 +324,27 @@ export async function buildScene(gl, props) {
 
 
     const torsoHipJoint = torsoBase.children[0];
-    // torsoHipJoint.animation = {
-    //     ...animationProps,
-    //     keyframes: [
-    //         {
-    //             t: 0,
-    //             rotationMatrix: Mat4.rotate({
-    //                 angle: -10,
-    //                 unit: "degrees",
-    //                 axis: "X"
-    //             })
-    //         },
-    //         {
-    //             t: 1,
-    //             rotationMatrix: Mat4.rotate({
-    //                 angle: 45,
-    //                 unit: "degrees",
-    //                 axis: "X"
-    //             })
-    //         }
-    //     ]
-    // };
+    torsoHipJoint.animation = {
+        ...animationProps,
+        keyframes: [
+            {
+                t: 0,
+                rotationMatrix: Mat4.rotate({
+                    angle: -10,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            },
+            {
+                t: 1,
+                rotationMatrix: Mat4.rotate({
+                    angle: 45,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            }
+        ]
+    };
 
 
 
@@ -451,25 +410,19 @@ export async function buildScene(gl, props) {
 
     // now let's make the neck joint animate
     const neckJoint = headBase.children[0];
-    // neckJoint.animation = {
-    //     ...animationProps,
-    //     keyframes: [
-    //         {
-    //             t: 1,
-    //             rotationMatrix: Mat4.rotate({
-    //                 angle: 90,
-    //                 unit: "degrees",
-    //                 axis: "X"
-    //             })
-    //         }
-    //     ]
-    // };
-
-    // let's add two eyeballs
-    // these should be part of the head joint tree
-
-
-
+    neckJoint.animation = {
+        ...animationProps,
+        keyframes: [
+            {
+                t: 1,
+                rotationMatrix: Mat4.rotate({
+                    angle: 90,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            }
+        ]
+    };
 
     // I want to try rotating some joints
     // let's bend the elbows to point forward
@@ -486,45 +439,45 @@ export async function buildScene(gl, props) {
 
 
 
-    // rightElbowJoint.animation = {
-    //     ...animationProps,
-    //     keyframes: [
-    //         {
-    //             t: 1,
-    //             rotationMatrix: deltaRotationRight
-    //         }
-    //     ]
-    // };
+    rightElbowJoint.animation = {
+        ...animationProps,
+        keyframes: [
+            {
+                t: 1,
+                rotationMatrix: deltaRotationRight
+            }
+        ]
+    };
 
     const rightShoulderJoint = rightArmBase.children[0];
-    // rightShoulderJoint.animation = {
-    //     ...animationProps,
-    //     keyframes: [
-    //         {
-    //             t: 1,
-    //             rotationMatrix: Mat4.rotate({
-    //                 angle: -30,
-    //                 unit: "degrees",
-    //                 axis: "X"
-    //             })
-    //         }
-    //     ]
-    // }
+    rightShoulderJoint.animation = {
+        ...animationProps,
+        keyframes: [
+            {
+                t: 1,
+                rotationMatrix: Mat4.rotate({
+                    angle: -30,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            }
+        ]
+    }
 
     const rightWristJoint = rightArmBase.children[0].children[0].children[0];
-    // rightWristJoint.animation = {
-    //     ...animationProps,
-    //     keyframes: [
-    //         {
-    //             t: 1,
-    //             rotationMatrix: Mat4.rotate({
-    //                 angle: -90,
-    //                 unit: "degrees",
-    //                 axis: "Z"
-    //             })
-    //         }
-    //     ]
-    // };
+    rightWristJoint.animation = {
+        ...animationProps,
+        keyframes: [
+            {
+                t: 1,
+                rotationMatrix: Mat4.rotate({
+                    angle: -90,
+                    unit: "degrees",
+                    axis: "Z"
+                })
+            }
+        ]
+    };
 
     // now do the left arm
     const leftElbowJoint = leftArmBase.children[0].children[0];
@@ -544,38 +497,38 @@ export async function buildScene(gl, props) {
         axis: "Z"
     });
 
-    // leftShoulderJoint.animation = {
-    //     ...animationProps,
-    //     keyframes: [
-    //         {
-    //             t: 1,
-    //             rotationMatrix: leftShoulderRotation
-    //         }
-    //     ]
-    // };
+    leftShoulderJoint.animation = {
+        ...animationProps,
+        keyframes: [
+            {
+                t: 1,
+                rotationMatrix: leftShoulderRotation
+            }
+        ]
+    };
 
     const leftWristJoint = leftArmBase.children[0].children[0].children[0];
-    // leftWristJoint.animation = {
-    //     ...animationProps,
-    //     keyframes: [
-    //         {
-    //             t: 0,
-    //             rotationMatrix: Mat4.rotate({
-    //                 angle: -90,
-    //                 unit: "degrees",
-    //                 axis: "X"
-    //             })
-    //         },
-    //         {
-    //             t: 1,
-    //             rotationMatrix: Mat4.rotate({
-    //                 angle: 90,
-    //                 unit: "degrees",
-    //                 axis: "X"
-    //             })
-    //         }
-    //     ]
-    // };
+    leftWristJoint.animation = {
+        ...animationProps,
+        keyframes: [
+            {
+                t: 0,
+                rotationMatrix: Mat4.rotate({
+                    angle: -90,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            },
+            {
+                t: 1,
+                rotationMatrix: Mat4.rotate({
+                    angle: 90,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            }
+        ]
+    };
 
     // we need to place the head and both arms onto the torso
     // get the last joint of the torso

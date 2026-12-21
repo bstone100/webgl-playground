@@ -293,7 +293,7 @@ export async function buildScene(gl, props) {
     const torsoBase = new JointTreeRoot({
         children: [
             new Joint({
-                name: "torso hip point of rotation",
+                name: "lower torso joint",
                 yawEnabled: true,
                 pitchEnabled: true,
                 rollEnabled: true,
@@ -305,7 +305,7 @@ export async function buildScene(gl, props) {
                 rollMin: -30,
                 children: [
                     new Joint({
-                        name: "upper torso point of rotation",
+                        name: "upper torso joint",
                         yawEnabled: true,
                         pitchEnabled: true,
                         rollEnabled: true,

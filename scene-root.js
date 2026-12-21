@@ -389,7 +389,7 @@ export class SceneRoot extends SceneNode {
         this.getSubtreeObjectsOfType(PointLight, pointLights);
         if (pointLights.length > 0) return pointLights;
         const pointLight = new PointLight({
-            translationMatrix: Mat4.translate({y: 1}),
+            translationMatrix: Mat4.translate({y: 5}),
             parent: this
         })
         pointLights.push(pointLight);

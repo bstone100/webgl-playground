@@ -18,7 +18,7 @@ export async function buildScene(gl, props) {
         const theta = i * deltaAngle;
         const pos = polarToCartesian({radius, theta});
 
-        const personScene = await importSceneAsNode("./scenes/stick-figure.js", gl);
+        const personScene = await importSceneAsNode("./scenes/meshed-skeleton.js", gl);
         const person = personScene.children[0];
         person.name = "person " + i;
         person.setInitialTranslation(new Vec3({x: pos.x, y: 0, z: pos.y}));

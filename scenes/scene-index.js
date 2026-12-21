@@ -1,5 +1,9 @@
 export const sceneIndex = [
     {
+        name: "Meshed Skeleton",
+        file: "meshed-skeleton.js"
+    },
+    {
         name: "People",
         file: "people.js"
     },

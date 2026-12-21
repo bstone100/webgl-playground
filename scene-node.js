@@ -573,8 +573,28 @@ export class SceneNode {
             kf1Index = keyframes.length - 2;
             kf2Index = keyframes.length - 1;
         } else {
+            // normal case
+
             // use tIteration as an index into the keyframes array
-            kf1Index = Math.floor(tIteration * (keyframes.length - 1));
+            // this may not work at all, let me think this through
+            // yeah I don't know what I was thinking this doesn't make sense at all
+            // you can't just index into the keyframes array using a time because the keyframes could be placed anywhere in the timeline
+            // this would only work if the keyframes were evenly spaced apart
+            // I think we have to just loop through all the keyframes and check their t value against tIteration
+            // we could binary search to be more efficient for large amounts of keyframes
+
+            // I think we will need to insert a frame at t = 1 if there wasn't one, like we do for t = 0
+
+            // find kf1Index
+            for (let i = 0; i < keyframes.length; i++) {
+                if (keyframes[i].t > tIteration) {
+                    // pick i - 1
+                    kf1Index = i - 1;
+                    break;
+                }
+            }
+
+            // kf1Index = Math.floor(tIteration * keyframes.length);
             kf2Index = kf1Index + 1;
         }
 

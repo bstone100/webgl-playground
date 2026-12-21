@@ -63,8 +63,9 @@ export async function buildScene(gl, props) {
         axis: "Y"
     }));
 
-    leftArmBase.setInitialTranslation(new Vec3({x: 0, y: 0.1, z: 0}));
-    rightArmBase.setInitialTranslation(new Vec3({x: 0, y: 0.1, z: 0}));
+    // we've got to move the shoulders away from the spine on the x axis
+    leftArmBase.setInitialTranslation(new Vec3({x: 0.22, y: 0.1, z: 0}));
+    rightArmBase.setInitialTranslation(new Vec3({x: -0.22, y: 0.1, z: 0}));
 
     const animationProps = {
         duration: 0.5,
@@ -75,24 +76,250 @@ export async function buildScene(gl, props) {
     };
 
     // I'm gonna have the man facing the +Z axis
-    const leftLeg = new Line({
-        name: "left leg",
-        p1: new Point3({x: 0.5, y: 0, z: 0}),
-        p2: new Point3({x: 0, y: 0.7, z: 0}),
-        color: Color.black
+    // const leftLeg = new Line({
+    //     name: "left leg",
+    //     p1: new Point3({x: 0.5, y: 0, z: 0}),
+    //     p2: new Point3({x: 0, y: 0.7, z: 0}),
+    //     color: Color.black
+    // }, gl);
+
+    // let's make the left leg properly as a joint tree
+    // the first joint is the hip, then the knee, then the ankle
+
+    // I measured right leg joint limits
+    // for left leg, yaw values swap min a max
+    // pitch is the same
+    // roll swap values
+
+    const leftLegBase = new JointTreeRoot({
+        name: "left leg base",
+        children: [
+            new Joint({
+                name: "left leg hip joint",
+                yawEnabled: true,
+                pitchEnabled: true,
+                rollEnabled: true,
+                yawMax: 45,
+                yawMin: -10,
+                pitchMax: 60,
+                pitchMin: -100,
+                rollMax: -10,
+                rollMin: 90,
+                children: [
+                    new Joint({
+                        name: "left knee joint",
+                        yawEnabled: false,
+                        pitchEnabled: true,
+                        rollEnabled: false,
+                        pitchMax: 100,
+                        pitchMin: 0,
+                        // 43 cm
+                        // let's build this leg vertically, so translate the knee joint down
+                        translationMatrix: Mat4.translate({y: -0.43}),
+                        children: [
+                            new Joint({
+                                name: "left ankle joint",
+                                yawEnabled: true,
+                                pitchEnabled: true,
+                                rollEnabled: false, // I don't think the ankle is supposed to roll
+                                yawMax: -45,
+                                yawMin: 30,
+                                pitchMax: 45,
+                                pitchMin: -15,
+                                translationMatrix: Mat4.translate({y: -0.4})
+                            })
+                        ]
+                    })
+                ]
+            })
+        ]
     }, gl);
 
-    const rightLeg = new Line({
-        name: "right leg",
-        p1: new Point3({x: -0.5, y: 0, z: 0}),
-        p2: new Point3({x: 0, y: 0.7, z: 0}),
-        color: Color.black
+    // what should the hierarchy be
+    // I think that the torso should be a child of the legs combined
+    // meaning we don't want it to be a child of either leg, but of both of them
+    // and then I guess when we connect the camera to the body for first person mode, we will connect yawing the camera to rotating the parent of the two legs
+
+    // so let's position the legs relative to a common parent located where the torso base is
+    // so just move the leg bases left or right
+    leftLegBase.setInitialTranslation({x: 0.12});
+
+    const leftHipJoint = leftLegBase.children[0];
+    const leftKneeJoint = leftLegBase.children[0].children[0];
+
+    leftHipJoint.animation = {
+        // ...animationProps,
+        duration: 2.0,
+        unit: "s",
+        iterations: "infinite",
+        // direction: "alternate",
+        // easing: "ease-in-out-cubic",
+        // first half of animation t = 0 to t = .5, bring knee up then down
+        // second half of animation, keep foot down on ground
+
+        // okay I'm seeing totally wacked out motion here, I'm going to debug
+        // the expected behavior is this joint animates from xrot 0 to xrot -90 from t = 0 to t = 0.25, and from xrot -90 to xrot 0 from t = 0.25 to t = 0.5
+        // I mean this is most likely our lerpTransform being wrong
+        // but I'm curious
+        // it is actually seeming like an issue with animationForward
+        // yes found the bug it was pulling the wrong keyframes
+
+        keyframes: [
+            {
+                t: 0,
+                rotationMatrix: new Mat4
+            },
+            {
+                t: 0.25,
+                rotationMatrix: Mat4.rotate({
+                    angle: -90,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            },
+            {
+                t: 0.5,
+                rotationMatrix: new Mat4
+            },
+            {
+                t: 1,
+                rotationMatrix: new Mat4
+            }
+        ]
+    };
+
+    leftKneeJoint.animation = {
+        // ...animationProps,
+        duration: 2.0,
+        unit: "s",
+        iterations: "infinite",
+        // direction: "alternate",
+        // easing: "ease-in-out-cubic",
+        keyframes: [
+            {
+                t: 0,
+                rotationMatrix: new Mat4
+            },
+            {
+                t: 0.25,
+                rotationMatrix: Mat4.rotate({
+                    angle: 89,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            },
+            {
+                t: 0.5,
+                rotationMatrix: new Mat4
+            },
+            {
+                t: 1,
+                rotationMatrix: new Mat4
+            }
+        ]
+    };
+
+    // now make the right leg
+    // it's funny I said I was making the left leg but I was actually measuring my right leg
+    // so let's double check the left leg joint angles to make sure they're correct
+
+    const rightLegBase = new JointTreeRoot({
+        name: "right leg base",
+        children: [
+            new Joint({
+                name: "right leg hip joint",
+                yawEnabled: true,
+                pitchEnabled: true,
+                rollEnabled: true,
+                yawMax: 10,
+                yawMin: -45,
+                pitchMax: 60,
+                pitchMin: -100,
+                rollMax: 10,
+                rollMin: -90,
+                children: [
+                    new Joint({
+                        name: "right knee joint",
+                        yawEnabled: false,
+                        pitchEnabled: true,
+                        rollEnabled: false,
+                        pitchMax: 100,
+                        pitchMin: 0,
+                        // 43 cm
+                        // let's build this leg vertically, so translate the knee joint down
+                        translationMatrix: Mat4.translate({y: -0.43}),
+                        children: [
+                            new Joint({
+                                name: "right ankle joint",
+                                yawEnabled: true,
+                                pitchEnabled: true,
+                                rollEnabled: false, // I don't think the ankle is supposed to roll
+                                yawMax: 45,
+                                yawMin: -30,
+                                pitchMax: 45,
+                                pitchMin: -15,
+                                translationMatrix: Mat4.translate({y: -0.4})
+                            })
+                        ]
+                    })
+                ]
+            })
+        ]
     }, gl);
 
-    // const torso = new Line({
-    //     name: "torso",
-    //     p1: new Point3({x: 0, y: 0.7, z: 0}),
-    //     p2: new Point3({x: 0, y: 1.2, z: 0}),
+    rightLegBase.setInitialTranslation({x: -0.12});
+
+    const rightHipJoint = rightLegBase.children[0];
+    const rightKneeJoint = rightLegBase.children[0].children[0];
+
+    // rightHipJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 1,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: -90,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         }
+    //     ]
+    // };
+    //
+    // rightKneeJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 1,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: 90,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         }
+    //     ]
+    // };
+
+
+    // now put both legs in a parent node
+    // the parent node isn't really a joint in any way
+
+    const legsBase = new SceneNode({
+        name: "legs base",
+        children: [
+            leftLegBase,
+            rightLegBase
+        ]
+    });
+
+    // now let's move the legs base up to hip height
+    legsBase.setInitialTranslation({y: 0.91});
+
+
+    // const rightLeg = new Line({
+    //     name: "right leg",
+    //     p1: new Point3({x: -0.5, y: 0, z: 0}),
+    //     p2: new Point3({x: 0, y: 0.7, z: 0}),
     //     color: Color.black
     // }, gl);
 
@@ -136,30 +363,29 @@ export async function buildScene(gl, props) {
         ]
     }, gl);
 
-    torsoBase.setInitialTranslation({y: 0.7});
 
     const torsoHipJoint = torsoBase.children[0];
-    torsoHipJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 0,
-                rotationMatrix: Mat4.rotate({
-                    angle: 90,
-                    unit: "degrees",
-                    axis: "Y"
-                })
-            },
-            {
-                t: 1,
-                rotationMatrix: Mat4.rotate({
-                    angle: -90,
-                    unit: "degrees",
-                    axis: "Y"
-                })
-            }
-        ]
-    };
+    // torsoHipJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 0,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: -10,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         },
+    //         {
+    //             t: 1,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: 45,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         }
+    //     ]
+    // };
 
 
 
@@ -225,19 +451,19 @@ export async function buildScene(gl, props) {
 
     // now let's make the neck joint animate
     const neckJoint = headBase.children[0];
-    neckJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 1,
-                rotationMatrix: Mat4.rotate({
-                    angle: 90,
-                    unit: "degrees",
-                    axis: "X"
-                })
-            }
-        ]
-    };
+    // neckJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 1,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: 90,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         }
+    //     ]
+    // };
 
     // let's add two eyeballs
     // these should be part of the head joint tree
@@ -260,45 +486,45 @@ export async function buildScene(gl, props) {
 
 
 
-    rightElbowJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 1,
-                rotationMatrix: deltaRotationRight
-            }
-        ]
-    };
+    // rightElbowJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 1,
+    //             rotationMatrix: deltaRotationRight
+    //         }
+    //     ]
+    // };
 
     const rightShoulderJoint = rightArmBase.children[0];
-    rightShoulderJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 1,
-                rotationMatrix: Mat4.rotate({
-                    angle: -30,
-                    unit: "degrees",
-                    axis: "X"
-                })
-            }
-        ]
-    }
+    // rightShoulderJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 1,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: -30,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         }
+    //     ]
+    // }
 
     const rightWristJoint = rightArmBase.children[0].children[0].children[0];
-    rightWristJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 1,
-                rotationMatrix: Mat4.rotate({
-                    angle: -90,
-                    unit: "degrees",
-                    axis: "Z"
-                })
-            }
-        ]
-    };
+    // rightWristJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 1,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: -90,
+    //                 unit: "degrees",
+    //                 axis: "Z"
+    //             })
+    //         }
+    //     ]
+    // };
 
     // now do the left arm
     const leftElbowJoint = leftArmBase.children[0].children[0];
@@ -318,38 +544,38 @@ export async function buildScene(gl, props) {
         axis: "Z"
     });
 
-    leftShoulderJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 1,
-                rotationMatrix: leftShoulderRotation
-            }
-        ]
-    };
+    // leftShoulderJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 1,
+    //             rotationMatrix: leftShoulderRotation
+    //         }
+    //     ]
+    // };
 
     const leftWristJoint = leftArmBase.children[0].children[0].children[0];
-    leftWristJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 0,
-                rotationMatrix: Mat4.rotate({
-                    angle: -90,
-                    unit: "degrees",
-                    axis: "X"
-                })
-            },
-            {
-                t: 1,
-                rotationMatrix: Mat4.rotate({
-                    angle: 90,
-                    unit: "degrees",
-                    axis: "X"
-                })
-            }
-        ]
-    };
+    // leftWristJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 0,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: -90,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         },
+    //         {
+    //             t: 1,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: 90,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         }
+    //     ]
+    // };
 
     // we need to place the head and both arms onto the torso
     // get the last joint of the torso
@@ -360,12 +586,13 @@ export async function buildScene(gl, props) {
     torsoUpperJoint.addChild(rightArmBase);
     torsoUpperJoint.addChild(headBase);
 
+    // place the torso on top of the legs
+    legsBase.addChild(torsoBase);
+
     const body = new SceneNode({
         name: "body",
         children: [
-            leftLeg,
-            rightLeg,
-            torsoBase
+            legsBase
         ]
     });
 

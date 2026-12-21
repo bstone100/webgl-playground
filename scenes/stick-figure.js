@@ -49,6 +49,31 @@ export async function buildScene(gl, props) {
     const leftArmBase = leftArmScene.children[0];
     leftArmBase.name = "left arm base";
 
+    leftArmBase.setInitialRotationMatrix(Mat4.rotate({
+        angle: 90,
+        direction: "counterclockwise",
+        unit: "degrees",
+        axis: "Y"
+    }));
+
+    rightArmBase.setInitialRotationMatrix(Mat4.rotate({
+        angle: 90,
+        direction: "clockwise",
+        unit: "degrees",
+        axis: "Y"
+    }));
+
+    leftArmBase.setInitialTranslation(new Vec3({x: 0, y: 0.1, z: 0}));
+    rightArmBase.setInitialTranslation(new Vec3({x: 0, y: 0.1, z: 0}));
+
+    const animationProps = {
+        duration: 0.5,
+        unit: "s",
+        iterations: "infinite",
+        direction: "alternate",
+        easing: "ease-in-out-cubic",
+    };
+
     // I'm gonna have the man facing the +Z axis
     const leftLeg = new Line({
         name: "left leg",
@@ -64,12 +89,80 @@ export async function buildScene(gl, props) {
         color: Color.black
     }, gl);
 
-    const torso = new Line({
-        name: "torso",
-        p1: new Point3({x: 0, y: 0.7, z: 0}),
-        p2: new Point3({x: 0, y: 1.2, z: 0}),
-        color: Color.black
+    // const torso = new Line({
+    //     name: "torso",
+    //     p1: new Point3({x: 0, y: 0.7, z: 0}),
+    //     p2: new Point3({x: 0, y: 1.2, z: 0}),
+    //     color: Color.black
+    // }, gl);
+
+    // let's replace the torso line with a joint tree containing two joints, this represents the spine/torso
+    // the first joint represents the hip axis, it's just a point of rotation, it doesn't exactly correspond to any muscle, I think
+    // I think there is a large number of muscles that contribut to rotation about this joint
+    // and then the second joint is a point of rotation for the upper torso, again this doesn't correspond to a physical joint in the same way that the limbs have joints
+    // I will do the legs and feet next
+
+    // again I want Z pointing forward
+
+    const torsoBase = new JointTreeRoot({
+        children: [
+            new Joint({
+                name: "torso hip point of rotation",
+                yawEnabled: true,
+                pitchEnabled: true,
+                rollEnabled: true,
+                yawMax: 60,
+                yawMin: -60,
+                pitchMax: 60,
+                pitchMin: -30,
+                rollMax: 30,
+                rollMin: -30,
+                children: [
+                    new Joint({
+                        name: "upper torso point of rotation",
+                        yawEnabled: true,
+                        pitchEnabled: true,
+                        rollEnabled: true,
+                        yawMax: 10,
+                        yawMin: -10,
+                        pitchMax: 5,
+                        pitchMin: -5,
+                        rollMax: 15,
+                        rollMin: -15,
+                        translationMatrix: Mat4.translate({y: 0.3}),
+                    })
+                ]
+            })
+        ]
     }, gl);
+
+    torsoBase.setInitialTranslation({y: 0.7});
+
+    const torsoHipJoint = torsoBase.children[0];
+    torsoHipJoint.animation = {
+        ...animationProps,
+        keyframes: [
+            {
+                t: 0,
+                rotationMatrix: Mat4.rotate({
+                    angle: 90,
+                    unit: "degrees",
+                    axis: "Y"
+                })
+            },
+            {
+                t: 1,
+                rotationMatrix: Mat4.rotate({
+                    angle: -90,
+                    unit: "degrees",
+                    axis: "Y"
+                })
+            }
+        ]
+    };
+
+
+
 
     // let's be a bit smarter
     // there is no reason why the neck joint shouldn't be oriented in the way I want it to by default, which has the Z axis pointing forward and Y axis pointing up, which is logical
@@ -125,16 +218,9 @@ export async function buildScene(gl, props) {
         skeletonVisible: false
     }, gl);
 
-    headBase.setInitialTranslation(new Vec3({x: 0, y: 1.2, z: 0}));
-
-
-    const animationProps = {
-        duration: 0.5,
-        unit: "s",
-        iterations: "infinite",
-        direction: "alternate",
-        easing: "ease-in-out-cubic",
-    };
+    // this is now a child of the upper torso joint, so we need to adjust the y value accordingly
+    // y is distance from upper torso joint to neck joint
+    headBase.setInitialTranslation({y: 0.2});
 
 
     // now let's make the neck joint animate
@@ -157,22 +243,7 @@ export async function buildScene(gl, props) {
     // these should be part of the head joint tree
 
 
-    leftArmBase.setInitialRotationMatrix(Mat4.rotate({
-        angle: 90,
-        direction: "counterclockwise",
-        unit: "degrees",
-        axis: "Y"
-    }));
 
-    rightArmBase.setInitialRotationMatrix(Mat4.rotate({
-        angle: 90,
-        direction: "clockwise",
-        unit: "degrees",
-        axis: "Y"
-    }));
-
-    leftArmBase.setInitialTranslation(new Vec3({x: 0, y: 1.1, z: 0}));
-    rightArmBase.setInitialTranslation(new Vec3({x: 0, y: 1.1, z: 0}));
 
     // I want to try rotating some joints
     // let's bend the elbows to point forward
@@ -280,15 +351,21 @@ export async function buildScene(gl, props) {
         ]
     };
 
+    // we need to place the head and both arms onto the torso
+    // get the last joint of the torso
+    const torsoUpperJoint = torsoBase.children[0].children[0];
+    console.log(torsoUpperJoint);
+
+    torsoUpperJoint.addChild(leftArmBase);
+    torsoUpperJoint.addChild(rightArmBase);
+    torsoUpperJoint.addChild(headBase);
+
     const body = new SceneNode({
         name: "body",
         children: [
             leftLeg,
             rightLeg,
-            torso,
-            leftArmBase,
-            rightArmBase,
-            headBase
+            torsoBase
         ]
     });
 

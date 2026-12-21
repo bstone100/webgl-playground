@@ -4,32 +4,42 @@
 import {SceneNode} from "../scene-node.js";
 import {Skeleton} from "./skeleton.js";
 import {Color} from "../math/color.js";
+import {JointGeometry} from "./joint-geometry.js";
 
 // I'm not sure what this class will do yet, but we should use it to be explicit
 // a joint tree root extends SceneNode because it can be placed anywhere in a scene graph, including within another joint tree
 export class JointTreeRoot extends SceneNode {
     #skeleton = null;
+    #jointGeometry = null;
 
     constructor(props, gl) {
         super(props)
 
         const {
-            skeletonVisible = false
+            skeletonVisible = true,
+            jointsVisible = true,
+            jointAxesVisible = true
         } = props;
 
         this.skeletonVisible = skeletonVisible;
+        this.jointsVisible = jointsVisible;
+        this.jointAxesVisible = jointAxesVisible;
 
         this.gl = gl;
 
         if (this.skeletonVisible) {
             this.showSkeleton();
         }
+
+        if (this.jointsVisible) {
+            this.showJoints();
+        }
     }
 
     showSkeleton() {
         if (!this.#skeleton) {
             this.#skeleton = new Skeleton({
-                color: new Color({r: 0, g: 0, b: 0, a: 1}),
+                color: Color.black,
                 parent: this
             }, this.gl);
         }
@@ -39,6 +49,22 @@ export class JointTreeRoot extends SceneNode {
     hideSkeleton() {
         if (!this.#skeleton) return;
         this.#skeleton.hide();
+    }
+
+    showJoints() {
+        if (!this.#jointGeometry) {
+            this.#jointGeometry = new JointGeometry({
+                color: Color.black,
+                jointAxesVisible: this.jointAxesVisible,
+                parent: this
+            }, this.gl);
+        }
+        this.#jointGeometry.show();
+    }
+
+    hideJoints() {
+        if (!this.#jointGeometry) return;
+        this.#jointGeometry.hide();
     }
 }
 

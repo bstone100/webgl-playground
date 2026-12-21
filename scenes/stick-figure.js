@@ -71,6 +71,13 @@ export async function buildScene(gl, props) {
         color: Color.black
     }, gl);
 
+    // let's be a bit smarter
+    // there is no reason why the neck joint shouldn't be oriented in the way I want it to by default, which has the Z axis pointing forward and Y axis pointing up, which is logical
+    // right now it's not like that because I wanted to use distanceToTip for the upper spine, that's not necessary
+    // we shouldn't have to rotate headBase, just translate it up
+
+    // I want to render joints separately from skeleton
+
     const headBase = new JointTreeRoot({
         children: [
             new Joint({
@@ -84,21 +91,39 @@ export async function buildScene(gl, props) {
                 pitchMin: -90,
                 rollMax: 80,
                 rollMin: -80,
-                distanceToTip: 0.1 // this is like the distance from the adam's apple to the brain, along the spine
+                children: [
+                    // eyeballs
+                    new Joint({
+                        name: "left eyeball",
+                        yawEnabled: true,
+                        pitchEnabled: true,
+                        rollEnabled: false, // fun fact, eyeballs actually have muscles for rolling but they can't be controlled
+                        yawMax: 45,
+                        yawMin: -45,
+                        pitchMax: 45,
+                        pitchMin: -45,
+                        // translate eyeball relative to the neck joint
+                        // x means horizontal distance from nose
+                        // y is vertical distance from adam's apple
+                        // z is distance away from spine, depth of face
+                        translationMatrix: Mat4.translate({x: 0.025, y: 0.14, z: 0.08})
+                    }),
+                    new Joint({
+                        name: "right eyeball",
+                        yawEnabled: true,
+                        pitchEnabled: true,
+                        rollEnabled: false,
+                        yawMax: 45,
+                        yawMin: -45,
+                        pitchMax: 45,
+                        pitchMin: -45,
+                        translationMatrix: Mat4.translate({x: -0.025, y: 0.14, z: 0.08})
+                    })
+                ]
             })
         ],
-        skeletonVisible: true
+        skeletonVisible: false
     }, gl);
-
-    // now we need to rotate and translate the head base to put in the right spot
-    // it is by default laid out on the Z axis, we need to rotate -90 about x
-    // and translate up to y = 1.2
-
-    headBase.setInitialRotationMatrix(Mat4.rotate({
-        angle: -90,
-        unit: "degrees",
-        axis: "X"
-    }));
 
     headBase.setInitialTranslation(new Vec3({x: 0, y: 1.2, z: 0}));
 
@@ -127,6 +152,10 @@ export async function buildScene(gl, props) {
             }
         ]
     };
+
+    // let's add two eyeballs
+    // these should be part of the head joint tree
+
 
     leftArmBase.setInitialRotationMatrix(Mat4.rotate({
         angle: 90,

@@ -5,14 +5,6 @@ export class Joint extends SceneNode {
     constructor(props) {
         super(props);
 
-        // "distanceFromParentJoint": 0.025,
-        //     "yawEnabled": false,
-        //     "pitchEnabled": true,
-        //     "rollEnabled": false,
-        //     "pitchMax": 90,
-        //     "pitchMin": -5,
-        //     "distanceToTip": 0.02
-
         const {
             yawEnabled = false,
             pitchEnabled = false,

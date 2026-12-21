@@ -7,10 +7,12 @@ import {Vec3} from "../math/vec3.js";
 import {SceneNode} from "../scene-node.js";
 import {Color} from "../math/color.js";
 import {Camera} from "../camera.js";
+import {JointTreeRoot} from "../kinematics/joint-tree-root.js";
+import {Joint} from "../kinematics/joint.js";
 
 export async function buildScene(gl, props) {
     const sceneRoot = new SceneRoot({
-        cameraMode: "first-person",
+        // cameraMode: "first-person",
         camera: new Camera({
             translationMatrix: Mat4.translate({x: -.5, y: 2, z: .75}),
             rotationMatrix: new Mat4({lookAt: new Vec3, from: new Vec3({x: -.5, y: 2, z: .75})})
@@ -69,12 +71,62 @@ export async function buildScene(gl, props) {
         color: Color.black
     }, gl);
 
-    const head = new Line({
-        name: "head",
-        p1: new Point3({x: 0, y: 1.2, z: 0}),
-        p2: new Point3({x: 0, y: 1.45, z: 0}),
-        color: Color.black
+    const headBase = new JointTreeRoot({
+        children: [
+            new Joint({
+                name: "neck joint",
+                yawEnabled: true,
+                pitchEnabled: true,
+                rollEnabled: true,
+                yawMax: 90,
+                yawMin: -90,
+                pitchMax: 90,
+                pitchMin: -90,
+                rollMax: 80,
+                rollMin: -80,
+                distanceToTip: 0.1 // this is like the distance from the adam's apple to the brain, along the spine
+            })
+        ],
+        skeletonVisible: true
     }, gl);
+
+    // now we need to rotate and translate the head base to put in the right spot
+    // it is by default laid out on the Z axis, we need to rotate -90 about x
+    // and translate up to y = 1.2
+
+    headBase.setInitialRotationMatrix(Mat4.rotate({
+        angle: -90,
+        unit: "degrees",
+        axis: "X"
+    }));
+
+    headBase.setInitialTranslation(new Vec3({x: 0, y: 1.2, z: 0}));
+
+
+    const animationProps = {
+        duration: 0.5,
+        unit: "s",
+        iterations: "infinite",
+        direction: "alternate",
+        easing: "ease-in-out-cubic",
+    };
+
+
+    // now let's make the neck joint animate
+    const neckJoint = headBase.children[0];
+    neckJoint.animation = {
+        ...animationProps,
+        keyframes: [
+            {
+                t: 1,
+                rotationMatrix: Mat4.rotate({
+                    angle: 90,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            }
+        ]
+    };
 
     leftArmBase.setInitialRotationMatrix(Mat4.rotate({
         angle: 90,
@@ -100,54 +152,66 @@ export async function buildScene(gl, props) {
     const rightElbowJoint = rightArmBase.children[0].children[0];
 
     // now rotate it 90 degrees about the y axis
-    // r = ry * r
-    let currentRotationRight = rightElbowJoint.getLocalRotationMatrix();
     const deltaRotationRight = Mat4.rotate({
         angle: 90,
         unit: "degrees",
         axis: "Y"
     });
-    // currentRotation = deltaRotation.times(currentRotation);
-    // rightElbowJoint.setLocalRotationMatrix(currentRotation);
 
-    // haha that worked and it looks creepy
+
+
+    rightElbowJoint.animation = {
+        ...animationProps,
+        keyframes: [
+            {
+                t: 1,
+                rotationMatrix: deltaRotationRight
+            }
+        ]
+    };
+
+    const rightShoulderJoint = rightArmBase.children[0];
+    rightShoulderJoint.animation = {
+        ...animationProps,
+        keyframes: [
+            {
+                t: 1,
+                rotationMatrix: Mat4.rotate({
+                    angle: -30,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            }
+        ]
+    }
+
+    const rightWristJoint = rightArmBase.children[0].children[0].children[0];
+    rightWristJoint.animation = {
+        ...animationProps,
+        keyframes: [
+            {
+                t: 1,
+                rotationMatrix: Mat4.rotate({
+                    angle: -90,
+                    unit: "degrees",
+                    axis: "Z"
+                })
+            }
+        ]
+    };
+
     // now do the left arm
-
     const leftElbowJoint = leftArmBase.children[0].children[0];
     const deltaRotationLeft = Mat4.rotate({
         angle: -90,
         unit: "degrees",
         axis: "Y"
     });
-    leftElbowJoint.setLocalRotationMatrix(deltaRotationLeft.times(leftElbowJoint.getLocalRotationMatrix()));
+    leftElbowJoint.setInitialRotationMatrix(deltaRotationLeft);
 
-    // good now let's make the elbows animate
-
-    rightElbowJoint.animation = {
-        duration: 1,
-        unit: "s",
-        iterations: "infinite",
-        direction: "alternate",
-        easing: "ease-in-out-cubic",
-        keyframes: [
-            {
-                t: 1,
-                rotationMatrix: deltaRotationRight.times(rightElbowJoint.getLocalRotationMatrix())
-            }
-        ]
-    };
 
     // okay so the right elbow is animating, let's now make the left shoulder animate simultaneously
     const leftShoulderJoint = leftArmBase.children[0];
-
-    // a few notes
-    // first of all I now think you actually can roll your shoulder in a 90 degree range, that's what you do when pitching a baseball, that's the rotator cuff, so you can actually rotate a shoulder on 3 axes which is what I thought initially
-
-    // I want to roll the shoulder forward like in a baseball pitching motion using the rotator cuff
-    // this should be a positive (counterclockwise) rotation about the Z axis
-    // I'm observing that both 90 and -90 are rolling forward, this must be a bug with how we are handling roll in lerpTransform
-    // okay fixed that bug
-    // and I actually was trying to rotate the shoulder backwards
     const leftShoulderRotation = Mat4.rotate({
         angle: -90,
         unit: "degrees",
@@ -155,19 +219,37 @@ export async function buildScene(gl, props) {
     });
 
     leftShoulderJoint.animation = {
-        duration: 1,
-        unit: "s",
-        iterations: "infinite",
-        direction: "alternate",
-        easing: "ease-in-out-cubic",
+        ...animationProps,
         keyframes: [
             {
                 t: 1,
-                rotationMatrix: leftShoulderRotation.times(leftShoulderJoint.getLocalRotationMatrix())
+                rotationMatrix: leftShoulderRotation
             }
         ]
     };
 
+    const leftWristJoint = leftArmBase.children[0].children[0].children[0];
+    leftWristJoint.animation = {
+        ...animationProps,
+        keyframes: [
+            {
+                t: 0,
+                rotationMatrix: Mat4.rotate({
+                    angle: -90,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            },
+            {
+                t: 1,
+                rotationMatrix: Mat4.rotate({
+                    angle: 90,
+                    unit: "degrees",
+                    axis: "X"
+                })
+            }
+        ]
+    };
 
     const body = new SceneNode({
         name: "body",
@@ -177,7 +259,7 @@ export async function buildScene(gl, props) {
             torso,
             leftArmBase,
             rightArmBase,
-            head
+            headBase
         ]
     });
 

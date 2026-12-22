@@ -134,7 +134,7 @@ export async function buildScene(gl, props) {
 
     // so let's position the legs relative to a common parent located where the torso base is
     // so just move the leg bases left or right
-    leftLegBase.setInitialTranslation({x: 0.12});
+    leftLegBase.setInitialTranslation({x: 0.10});
 
     const leftHipJoint = leftLegBase.children[0];
     const leftKneeJoint = leftLegBase.children[0].children[0];
@@ -232,7 +232,7 @@ export async function buildScene(gl, props) {
         ]
     }, gl);
 
-    rightLegBase.setInitialTranslation({x: -0.12});
+    rightLegBase.setInitialTranslation({x: -0.10});
 
     const rightHipJoint = rightLegBase.children[0];
     const rightKneeJoint = rightLegBase.children[0].children[0];

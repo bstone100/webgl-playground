@@ -264,6 +264,85 @@ export async function buildScene(gl, props) {
 
     rightPointerJoint3.addChild(rightPointerLink3);
 
+    // we'll do the rest of the fingers later
+    // let's do the legs now
+    // I've been liking scaled spheres
+
+    const rightHipJoint = findNodeByName("right leg hip joint", person);
+    const rightKneeJoint = findNodeByName("right knee joint", person);
+    const rightAnkleJoint = findNodeByName("right ankle joint", person);
+
+    const rightUpperLeg = new Sphere({
+        radius: 0.075,
+        color: skinColor,
+        translationMatrix: Mat4.translate({y: rightKneeJoint.getLocalTranslation().y / 2 + 0.05}),
+        scaleMatrix: Mat4.scale({y: 3.5})
+    }, gl);
+
+    rightHipJoint.addChild(rightUpperLeg);
+
+    const rightKnee = new Sphere({
+        radius: 0.06,
+        color: skinColor,
+        scaleMatrix: Mat4.scale({x: 0.8, z: 0.8})
+    }, gl);
+
+    rightKneeJoint.addChild(rightKnee);
+
+    const rightLowerLeg = new Sphere({
+        radius: 0.04,
+        color: skinColor,
+        translationMatrix: Mat4.translate({y: rightAnkleJoint.getLocalTranslation().y / 2 + 0.02}),
+        scaleMatrix: Mat4.scale({y: 6})
+    }, gl);
+
+    rightKneeJoint.addChild(rightLowerLeg);
+
+    const rightAnkle = new Sphere({
+        radius: 0.025,
+        color: skinColor
+    }, gl);
+
+    rightAnkleJoint.addChild(rightAnkle);
+
+    // do the same thing for the left leg
+
+    const leftHipJoint = findNodeByName("left leg hip joint", person);
+    const leftKneeJoint = findNodeByName("left knee joint", person);
+    const leftAnkleJoint = findNodeByName("left ankle joint", person);
+
+    const leftUpperLeg = new Sphere({
+        radius: 0.075,
+        color: skinColor,
+        translationMatrix: Mat4.translate({y: leftKneeJoint.getLocalTranslation().y / 2 + 0.05}),
+        scaleMatrix: Mat4.scale({y: 3.5})
+    }, gl);
+
+    leftHipJoint.addChild(leftUpperLeg);
+
+    const leftKnee = new Sphere({
+        radius: 0.06,
+        color: skinColor,
+        scaleMatrix: Mat4.scale({x: 0.8, z: 0.8})
+    }, gl);
+
+    leftKneeJoint.addChild(leftKnee);
+
+    const leftLowerLeg = new Sphere({
+        radius: 0.04,
+        color: skinColor,
+        translationMatrix: Mat4.translate({y: leftAnkleJoint.getLocalTranslation().y / 2 + 0.02}),
+        scaleMatrix: Mat4.scale({y: 6})
+    }, gl);
+
+    leftKneeJoint.addChild(leftLowerLeg);
+
+    const leftAnkle = new Sphere({
+        radius: 0.025,
+        color: skinColor
+    }, gl);
+
+    leftAnkleJoint.addChild(leftAnkle);
 
     sceneRoot.addChild(person);
 

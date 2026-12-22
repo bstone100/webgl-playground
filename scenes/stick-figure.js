@@ -405,7 +405,7 @@ export async function buildScene(gl, props) {
 
     // this is now a child of the upper torso joint, so we need to adjust the y value accordingly
     // y is distance from upper torso joint to neck joint
-    headBase.setInitialTranslation({y: 0.2});
+    headBase.setInitialTranslation({y: 0.15});
 
 
     // now let's make the neck joint animate

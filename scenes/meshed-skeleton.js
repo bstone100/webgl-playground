@@ -58,19 +58,41 @@ export async function buildScene(gl, props) {
 
     headSphere.setInitialTranslation({y: neckHeight / 2 + headRadius});
 
-    // now the neck geometry itself will not be a child of the neck joint
-    // it will be a child of the upper torso joint
+    // eyeballs
 
-    const upperTorsoJoint = findNodeByName("upper torso joint", person);
-
-    const neckCylinder = new Cylinder({
-        radius: neckRadius,
-        height: neckHeight, // I'm making it longer to merge with the head sphere
-        color: skinColor
+    const leftEyeball = new Sphere({
+        radius: 0.015,
+        color: Color.white
     }, gl);
 
-    // upperTorsoJoint.addChild(neckCylinder);
-    neckJoint.addChild(neckCylinder);
+    const leftEyeballJoint = findNodeByName("left eyeball", person);
+    leftEyeballJoint.addChild(leftEyeball);
+
+    const rightEyeball = new Sphere({
+        radius: 0.015,
+        color: Color.white
+    }, gl);
+
+    const rightEyeballJoint = findNodeByName("right eyeball", person);
+    rightEyeballJoint.addChild(rightEyeball);
+
+    // nose
+
+    const noseCone = new Cone({
+        radius: 0.015,
+        height: 0.015,
+        color: skinColor,
+        rotationMatrix: Mat4.rotate({
+            angle: 90,
+            unit: "degrees",
+            axis: "X"
+        }),
+        translationMatrix: Mat4.translate({z: headRadius + 0.0075}),
+        scaleMatrix: Mat4.scale({x: 0.5})
+    }, gl);
+
+    headSphere.addChild(noseCone);
+
 
     // you know I think in real life there isn't a single neck joint, I guess that's obvious, but it feels like you can roll your head separately from rolling your neck, but what it actually feels like is you are bending the top part of your spine left or right, rather than rotating about a joint
     // this of course makes sense, and a more accurate simulation would actually implement a spine
@@ -101,19 +123,14 @@ export async function buildScene(gl, props) {
 
     torsoCylinder.setInitialTranslation({y: torsoCylinder.height / 2});
 
-    // let's put a cone on top of this cylinder with the same radius and have its apex be right at the neck joint
-
-    const shoulderCone = new Cone({
+    const upperTorsoSphere = new Sphere({
         radius: torsoRadius,
-        // height is pos of neck joint - shoulder pos
-        height: neckJointYPos - shoulderYPos,
         color: skinColor,
-        scaleMatrix: Mat4.scale({z: 0.6})
+        translationMatrix: Mat4.translate({y: 0.4}),
+        scaleMatrix: Mat4.scale({z: 0.6, y: 0.5})
     }, gl);
 
-    // translate above the cylinder
-    shoulderCone.setInitialTranslation({y: torsoCylinder.height + shoulderCone.height / 2});
-    lowerTorsoJoint.addChild(shoulderCone);
+    lowerTorsoJoint.addChild(upperTorsoSphere);
 
     const leftShoulderSphere = new Sphere({
         radius: 0.06,

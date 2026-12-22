@@ -7,6 +7,7 @@ import {Sphere} from "../meshes/sphere.js";
 import {Color} from "../math/color.js";
 import {Cylinder} from "../meshes/cylinder.js";
 import {Cone} from "../meshes/cone.js";
+import {Box} from "../meshes/box.js";
 
 export async function buildScene(gl, props) {
     const sceneRoot = new SceneRoot({
@@ -45,7 +46,8 @@ export async function buildScene(gl, props) {
 
     const headSphere = new Sphere({
         radius: headRadius,
-        color: skinColor
+        color: skinColor,
+        scaleMatrix: Mat4.scale({y: 1.2})
     }, gl);
 
     neckJoint.addChild(headSphere);
@@ -83,7 +85,8 @@ export async function buildScene(gl, props) {
         radius: torsoRadius,
         // height from the lower torso joint to the shoulder height
         height: shoulderYPos - hipYPos,
-        color: skinColor
+        color: skinColor,
+        scaleMatrix: Mat4.scale({z: 0.6})
     }, gl);
 
     // let's attach this guy to the torso hip joint
@@ -104,14 +107,162 @@ export async function buildScene(gl, props) {
         radius: torsoRadius,
         // height is pos of neck joint - shoulder pos
         height: neckJointYPos - shoulderYPos,
-        color: skinColor
+        color: skinColor,
+        scaleMatrix: Mat4.scale({z: 0.6})
     }, gl);
 
     // translate above the cylinder
     shoulderCone.setInitialTranslation({y: torsoCylinder.height + shoulderCone.height / 2});
     lowerTorsoJoint.addChild(shoulderCone);
 
+    const leftShoulderSphere = new Sphere({
+        radius: 0.06,
+        color: skinColor,
+        scaleMatrix: Mat4.scale({z: 1.7})
+    }, gl);
 
+    // get left shoulder joint
+    const leftArmBase = findNodeByName("left arm base", person);
+    const leftShoulderJoint = findNodeByName("shoulder joint", leftArmBase);
+    leftShoulderJoint.addChild(leftShoulderSphere);
+
+    const leftElbowSphere = new Sphere({
+        radius: 0.03,
+        color: skinColor
+    }, gl);
+
+    const leftElbowJoint = findNodeByName("elbow joint", leftArmBase);
+    leftElbowJoint.addChild(leftElbowSphere);
+
+    const leftUpperArmCylinder = new Cylinder({
+        radius: 0.05,
+        height: leftElbowJoint.getLocalTranslation().z,
+        color: skinColor,
+        translationMatrix: Mat4.translate({z: leftElbowJoint.getLocalTranslation().z / 2}),
+        rotationMatrix: Mat4.rotate({
+            angle: 90,
+            unit: "degrees",
+            axis: "X"
+        })
+    }, gl);
+
+    leftShoulderJoint.addChild(leftUpperArmCylinder);
+
+    const leftWristJoint = findNodeByName("wrist joint", leftArmBase);
+
+    const leftForearmCylinder = new Cylinder({
+        radius: 0.025,
+        height: leftWristJoint.getLocalTranslation().z,
+        translationMatrix: Mat4.translate({z: leftWristJoint.getLocalTranslation().z / 2}),
+        rotationMatrix: Mat4.rotate({
+            angle: 90,
+            unit: "degrees",
+            axis: "X"
+        }),
+        color: skinColor
+    }, gl);
+
+    leftElbowJoint.addChild(leftForearmCylinder);
+
+    const leftHandBox = new Box({
+        height: 0.02,
+        width: 0.08,
+        depth: 0.08,
+        color: skinColor,
+        translationMatrix: Mat4.translate({z: 0.04})
+    }, gl);
+
+    leftWristJoint.addChild(leftHandBox);
+
+    const rightArmBase = findNodeByName("right arm base", person);
+    const rightShoulderJoint = findNodeByName("shoulder joint", rightArmBase);
+
+    const rightShoulderSphere = new Sphere({
+        radius: 0.06,
+        color: skinColor,
+        scaleMatrix: Mat4.scale({z: 1.7, y: 0.7})
+    }, gl);
+
+    rightShoulderJoint.addChild(rightShoulderSphere);
+
+    const rightElbowJoint = findNodeByName("elbow joint", rightArmBase);
+    const rightElbowDistance = rightElbowJoint.getLocalTranslation().z;
+
+    const rightUpperArmSphere = new Sphere({
+        radius: 0.05,
+        color: skinColor,
+        scaleMatrix: Mat4.scale({z: rightElbowDistance / 0.1, y: 0.7}),
+        translationMatrix: Mat4.translate({z: rightElbowDistance / 2})
+    }, gl);
+
+    rightShoulderJoint.addChild(rightUpperArmSphere);
+
+    const rightElbowSphere = new Sphere({
+        radius: 0.025,
+        color: skinColor,
+        scaleMatrix: Mat4.scale({z: 1.5,})
+    }, gl);
+
+    rightElbowJoint.addChild(rightElbowSphere);
+
+    const rightWristJoint = findNodeByName("wrist joint", rightArmBase);
+    const rightWristDistance = rightWristJoint.getLocalTranslation().z;
+
+    const rightForearmSphere = new Sphere({
+        radius: 0.025,
+        color: skinColor,
+        scaleMatrix: Mat4.scale({z: 6.5, x: 1.3}),
+        translationMatrix: Mat4.translate({z: rightWristDistance / 2})
+    }, gl);
+
+    rightElbowJoint.addChild(rightForearmSphere);
+
+    const rightHandCone = new Cone({
+        radius: 0.04,
+        height: 0.15,
+        scaleMatrix: Mat4.scale({z: 0.3}),
+        translationMatrix: Mat4.translate({z: 0.0}),
+        rotationMatrix: Mat4.rotate({
+            angle: -90,
+            unit: "degrees",
+            axis: "X"
+        }),
+        color: skinColor
+    }, gl);
+
+    rightWristJoint.addChild(rightHandCone);
+
+    // let's make the right pointer finger, I think I'll use scaled spheres, they look more natural than cylinders
+
+    const rightPointerJoint1 = findNodeByName("pointer MCP joint (knuckle)", rightArmBase);
+    const rightPointerJoint2 = findNodeByName("pointer PIP joint", rightArmBase);
+    const rightPointerJoint3 = findNodeByName("pointer DIP joint", rightArmBase);
+
+    const rightPointerLink1 = new Sphere({
+        radius: 0.008,
+        color: skinColor,
+        translationMatrix: Mat4.translate({z: rightPointerJoint2.distanceFromParentJoint / 2}),
+        scaleMatrix: Mat4.scale({z: 2})
+    }, gl);
+
+    rightPointerJoint1.addChild(rightPointerLink1);
+
+    const rightPointerLink2 = new Sphere({
+        radius: 0.007,
+        color: skinColor,
+        translationMatrix: Mat4.translate({z: rightPointerJoint3.distanceFromParentJoint / 2}),
+        scaleMatrix: Mat4.scale({z: 2})
+    }, gl);
+
+    rightPointerJoint2.addChild(rightPointerLink2);
+
+    const rightPointerLink3 = new Sphere({
+        radius: 0.006,
+        color: skinColor,
+        translationMatrix: Mat4.translate({z: rightPointerJoint3.distanceToTip / 2})
+    }, gl);
+
+    rightPointerJoint3.addChild(rightPointerLink3);
 
 
     sceneRoot.addChild(person);

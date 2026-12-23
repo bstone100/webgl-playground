@@ -300,11 +300,13 @@ window.addEventListener("mousedown", event => {
     if (mouseButtonDown === -1) {
         const canvasRect = canvas.getBoundingClientRect();
 
-        if (isPointInRect(event.clientX, event.clientY, canvasRect)) {
+        if (activeScene.getCameraMode() === "editor" && isPointInRect(event.clientX, event.clientY, canvasRect)) {
             startMouseX = event.clientX;
             startMouseY = event.clientY;
             prevMouseX = event.clientX;
             prevMouseY = event.clientY;
+            mouseButtonDown = event.button;
+        } else if (activeScene.getCameraMode() === "first-person-embodied") {
             mouseButtonDown = event.button;
         }
     }
@@ -494,57 +496,101 @@ window.addEventListener("mousemove", event => {
         }
         case "first-person-embodied": {
 
-            // we need to grab from the scene a separate pitch node and yaw node
-            // we're not directly changing the camera's local rotation in this case, instead we're rotating the head or the whole body, and that changes the world rotation of the camera
 
-            let deltaX_angle = event.movementX * Math.PI / canvas.width;
-            let deltaY_angle = event.movementY * Math.PI / canvas.height;
 
-            // do pitch first
+            switch (mouseButtonDown) {
+                // no mouse button
+                case -1: {
+                    // we need to grab from the scene a separate pitch node and yaw node
+                    // we're not directly changing the camera's local rotation in this case, instead we're rotating the head or the whole body, and that changes the world rotation of the camera
 
-            const pitchNode = activeScene.getCameraPitchNode();
+                    let deltaX_angle = event.movementX * Math.PI / canvas.width;
+                    let deltaY_angle = event.movementY * Math.PI / canvas.height;
 
-            // note: we could make a rotation matrix and multiply the current matrix by it
-            // but I think it is more efficient to just manipulate the Z basis vector
-            // this is valid since we're not rolling the camera
+                    // do pitch first
 
-            const {
-                theta: pitchTheta,
-                phi: pitchPhi
-            } = cartesianToSpherical(pitchNode.getLocalRotationMatrix().getRotationZ());
+                    const pitchNode = activeScene.getCameraPitchNode();
 
-            // we're doing the opposite here than what we do in the first-person case because the neck joint +Z is facing forward, whereas the camera +Z is facing backward
-            const newTheta = pitchTheta + deltaY_angle;
+                    // note: we could make a rotation matrix and multiply the current matrix by it
+                    // but I think it is more efficient to just manipulate the Z basis vector
+                    // this is valid since we're not rolling the camera
 
-            const newPitchZ = sphericalToCartesian({
-                radius: 1,
-                theta: clampTheta(newTheta),
-                phi: pitchPhi
-            });
+                    const {
+                        theta: pitchTheta,
+                        phi: pitchPhi
+                    } = cartesianToSpherical(pitchNode.getLocalRotationMatrix().getRotationZ());
 
-            // apply
-            pitchNode.setLocalRotationMatrix(Mat4.fromZ(newPitchZ));
+                    // we're doing the opposite here than what we do in the first-person case because the neck joint +Z is facing forward, whereas the camera +Z is facing backward
+                    const newTheta = pitchTheta + deltaY_angle;
 
-            // now do yaw
+                    const newPitchZ = sphericalToCartesian({
+                        radius: 1,
+                        theta: clampTheta(newTheta),
+                        phi: pitchPhi
+                    });
 
-            const yawNode = activeScene.getCameraYawNode();
+                    // apply
+                    pitchNode.setLocalRotationMatrix(Mat4.fromZ(newPitchZ));
 
-            const {
-                theta: yawTheta,
-                phi: yawPhi
-            } = cartesianToSpherical(yawNode.getLocalRotationMatrix().getRotationZ());
+                    // now do yaw
 
-            const newPhi = yawPhi - deltaX_angle;
+                    const yawNode = activeScene.getCameraYawNode();
 
-            const newYawZ = sphericalToCartesian({
-                radius: 1,
-                theta: yawTheta,
-                phi: newPhi
-            });
+                    const {
+                        theta: yawTheta,
+                        phi: yawPhi
+                    } = cartesianToSpherical(yawNode.getLocalRotationMatrix().getRotationZ());
 
-            yawNode.setLocalRotationMatrix(Mat4.fromZ(newYawZ));
+                    const newPhi = yawPhi - deltaX_angle;
 
-            break;
+                    const newYawZ = sphericalToCartesian({
+                        radius: 1,
+                        theta: yawTheta,
+                        phi: newPhi
+                    });
+
+                    yawNode.setLocalRotationMatrix(Mat4.fromZ(newYawZ));
+
+                    break;
+                }
+                // left mouse button
+                case 0: {
+                    let deltaX_angle = event.movementX * Math.PI / canvas.width;
+                    let deltaY_angle = event.movementY * Math.PI / canvas.height;
+
+                    // this is the arm control mode
+                    // I want to start by controlling the right shoulder only
+                    // we will map pitch and yaw to pitch and yaw of the right shoulder joint
+                    // we need a smart way to access it here
+                    // I think a reference to it should be set directly to it on the scene root as we did above
+
+                    const rightShoulderJoint = activeScene.getRightShoulderJoint();
+
+                    // now simply map pitch and yaw to the shoulder joint instead of the camera
+
+                    const jointZ = rightShoulderJoint.getLocalRotationMatrix().getRotationZ();
+
+                    const {
+                        theta,
+                        phi
+                    } = cartesianToSpherical(jointZ);
+
+                    const newZ = sphericalToCartesian({
+                        radius: 1,
+                        theta: clampTheta(theta + deltaY_angle),
+                        phi: phi - deltaX_angle
+                    });
+
+                    const newRot = Mat4.fromZ(newZ);
+
+                    rightShoulderJoint.setLocalRotationMatrix(newRot);
+
+                    break;
+                }
+            }
+
+
+
         }
     }
 });

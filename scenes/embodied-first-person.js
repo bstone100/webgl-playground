@@ -35,7 +35,8 @@ export async function buildScene(gl, props) {
             unit: "degrees",
             axis: "Y"
         }),
-        fieldOfView: 90
+        fieldOfView: 90,
+        near: 0.03
     });
 
     neckJoint.addChild(camera);
@@ -90,6 +91,19 @@ export async function buildScene(gl, props) {
 
     const leftElbowRotation = Mat4.fromEulerDegrees({y: -60});
     leftElbowJoint.setInitialRotationMatrix(leftElbowRotation);
+
+    // okay there are a few different angles we can take now
+    // we could start making the arm control mode where you hold left mouse to be able to move the arm around
+    // or we could implement a proper walking/running animation for the legs/body
+
+    // both of these paths involve interfacing with the scene root
+    // I want to take the first path since that will take us closer to entering the game loop
+
+    // okay we need first implement toggling control modes
+    // this is a subset of the first-person-embodied camera mode
+    // it's like if we're in first-person-embodied mode and left mouse is being held down, then let's start by doing nothing
+
+    sceneRoot.setRightShoulderJoint(rightShoulderJoint);
 
 
     sceneRoot.addChild(person);

@@ -29,9 +29,11 @@ export class SceneRoot extends SceneNode {
     #elapsedTime = 0; // total delta time since since start of game
     #currentCameraMode = "editor";
     #keyTracker = {};
+    // for first-person-embodied mode
     #cameraPitchNode = null;
     #cameraYawNode = null;
     #cameraTranslationNode = null;
+    #rightShoulderJoint = null;
 
     constructor(props, gl) {
         super(props);
@@ -418,6 +420,14 @@ export class SceneRoot extends SceneNode {
 
     setCameraTranslationNode(sceneNode) {
         this.#cameraTranslationNode = sceneNode;
+    }
+
+    setRightShoulderJoint(joint) {
+        this.#rightShoulderJoint = joint;
+    }
+
+    getRightShoulderJoint() {
+        return this.#rightShoulderJoint;
     }
 
     // note: the following three functions are inefficient, we should not need to traverse the whole scene graph every frame to identify lights

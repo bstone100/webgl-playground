@@ -533,7 +533,6 @@ export async function buildScene(gl, props) {
     // we need to place the head and both arms onto the torso
     // get the last joint of the torso
     const torsoUpperJoint = torsoBase.children[0].children[0];
-    console.log(torsoUpperJoint);
 
     torsoUpperJoint.addChild(leftArmBase);
     torsoUpperJoint.addChild(rightArmBase);

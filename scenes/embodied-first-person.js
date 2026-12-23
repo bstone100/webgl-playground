@@ -59,7 +59,8 @@ export async function buildScene(gl, props) {
     // we need to set those properties
 
     sceneRoot.setCameraPitchNode(neckJoint);
-    sceneRoot.setCameraYawNode(person);
+    // sceneRoot.setCameraYawNode(person);
+    sceneRoot.setCameraYawNode(neckJoint);
     sceneRoot.setCameraTranslationNode(person);
     sceneRoot.setActiveCamera(camera); // we need to properly handle the case where this scene is imported by another scene
 

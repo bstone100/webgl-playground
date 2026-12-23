@@ -10,8 +10,8 @@ import {Mat4} from "./math/mat4.js";
 import {
     cartesianToSpherical, clamp, clampTheta, degreesToRadians,
     distance,
-    isPointInRect, radiansToDegrees,
-    sphericalToCartesian
+    isPointInRect, lerp, radiansToDegrees,
+    sphericalToCartesian, toT
 } from "./math/utils.js";
 import {Ray} from "./math/ray.js";
 import {Box} from "./meshes/box.js";
@@ -521,7 +521,17 @@ window.addEventListener("mousemove", event => {
                     } = cartesianToSpherical(pitchNode.getLocalRotationMatrix().getRotationZ());
 
                     // we're doing the opposite here than what we do in the first-person case because the neck joint +Z is facing forward, whereas the camera +Z is facing backward
-                    const newTheta = pitchTheta + deltaY_angle;
+                    // we need to clamp this given the node's joint angles, that's pitchMax and pitchMin
+                    // this may not be a joint so we should verify those properties exist
+
+                    // let's ensure we're clamping properly
+                    // min and max are saved in degrees
+                    // min and max are relative to the starting angle, whatever is stored in the initial rotation matrix
+                    // remember, cartesianToSpherical gives theta and phi in a particular notation
+                    // theta is relative to the +Y axis, so a pitch of 0 is theta = 90, pitch 90 = theta 180, pitch -90 = theta 0
+                    // so we should add 90 to both joint limits
+
+                    const newTheta = clamp(degreesToRadians(pitchNode.pitchMin + 90), pitchTheta + deltaY_angle, degreesToRadians(pitchNode.pitchMax + 90));
 
                     const newPitchZ = sphericalToCartesian({
                         radius: 1,
@@ -541,7 +551,7 @@ window.addEventListener("mousemove", event => {
                         phi: yawPhi
                     } = cartesianToSpherical(yawNode.getLocalRotationMatrix().getRotationZ());
 
-                    const newPhi = yawPhi - deltaX_angle;
+                    const newPhi = clamp(degreesToRadians(yawNode.yawMin), yawPhi - deltaX_angle, degreesToRadians(yawNode.yawMax));
 
                     const newYawZ = sphericalToCartesian({
                         radius: 1,
@@ -575,11 +585,19 @@ window.addEventListener("mousemove", event => {
                         phi
                     } = cartesianToSpherical(jointZ);
 
-                    const newYaw = phi - deltaX_angle;
+                    // I want to enforce joint limits for pitch and yaw here
+                    // remember limits are recorded in degrees and default theta is 90
+                    const yawMin = degreesToRadians(rightShoulderJoint.yawMin);
+                    const yawMax = degreesToRadians(rightShoulderJoint.yawMax);
+                    const thetaMin = degreesToRadians(rightShoulderJoint.pitchMin + 90);
+                    const thetaMax = degreesToRadians(rightShoulderJoint.pitchMax + 90);
+
+                    const newYaw = clamp(yawMin, phi - deltaX_angle, yawMax);
+                    const newTheta = clamp(thetaMin, theta + deltaY_angle, thetaMax)
 
                     const newZ = sphericalToCartesian({
                         radius: 1,
-                        theta: clampTheta(theta + deltaY_angle),
+                        theta: clampTheta(newTheta),
                         phi: newYaw
                     });
 
@@ -601,14 +619,16 @@ window.addEventListener("mousemove", event => {
                     // mapping: roll = (1 - yaw/90) * 45, first clamping yaw into range, or maybe not clamping, we can try both ways, it might be a better effect not to clamp, as long as we observe joint limits for both axes
                     // remember newYaw is in radians
 
-                    const newRoll = (1 - radiansToDegrees(newYaw) / 90) * 45;
+                    // we should clamp roll too, but since we're tying it to yaw, that's not necessary
+                    // but let's update this mapping code to use joint limits
+                    const rollMin = degreesToRadians(rightShoulderJoint.rollMin);
+                    const rollMax = degreesToRadians(rightShoulderJoint.rollMax);
+                    const newRoll = lerp(rollMin, rollMax, 1 - toT(yawMin, yawMax, newYaw));
 
                     // we should roll first, R = pitchYaw * roll
-                    newRot = newRot.times(Mat4.fromEulerDegrees({z: newRoll}));
+                    newRot = newRot.times(Mat4.fromEulerRadians({z: newRoll}));
 
                     rightShoulderJoint.setLocalRotationMatrix(newRot);
-
-
 
                     break;
                 }

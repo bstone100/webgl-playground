@@ -6,6 +6,11 @@ import {Vec4} from "./vec4.js";
 import {Point2} from "./point2.js";
 import {Point3} from "./point3.js";
 
+// take a value in range [min, max] and return a value in range [0, 1]
+export function toT(min, max, val) {
+    return (val - min) / (max - min);
+}
+
 export function lerp(a, b, t) {
     if (typeof a === "number") {
         return a + t * (b - a);

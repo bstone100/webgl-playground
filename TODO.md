@@ -449,9 +449,11 @@ I'm going to start wrapping the skeleton in a mesh. I am thinking this should be
 
 It would be useful to have a primitive shape that is a cone with the top sliced off.
 
+Alright I'm getting creeped out looking at this guy, maybe I'll make a horror game. I want to move onto something else. I'm part way through putting mesh onto the hand. The reason I have been making a person is because in first person mode I want us to be embodied so that we can look forward and see our hands, and so we can see the other players. But mainly I want advanced control over the arms when in first person mode, I am interested in what a control mode would feel like where you can move the arms and hands separately from the camera. In call of duty and fps games, almost always you are only able to move the camera to aim the gun, I want to make a first person sports game where the hands and arms are real physics objects, meaning that how they are positioned and oriented is critical for how they impact the projectile. So the user will need precise control over the hand, separate from control over where the camera is pointing. 
 
+I think the next step we should do is to make a scene where we import the meshed skeleton and then then insert the camera into the scene graph at the right spot, and then we will need to write some code to connect the mouse and keyboard to the correct objects, meaning that the mouse pitching should rotate the neck joint up and down, the mouse yawing should rotate the parent node of the legs, or the whole body, same idea, and then AWSD will translate the whole body. The main difference from what you usually might do is that we're going to pitch the head without moving the arms. And then to switch control from the camera to the arms (or right arm), the user will hold down left mouse button. So when left mouse button is being held down, moving the mouse will move the right arm (tbd the details of this), and when it's not being held down moving the mouse will move the head and body. When controlling the arm, this is a tough problem because we can only pitch and yaw the mouse, whereas an arm has three joints, two of which rotate on three axes.
 
-
+When we have connected AWSD to moving a body, I want to also animate the body to give the impression of the legs walking.
 
 
 

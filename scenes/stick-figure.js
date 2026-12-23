@@ -324,27 +324,27 @@ export async function buildScene(gl, props) {
 
 
     const torsoHipJoint = torsoBase.children[0];
-    torsoHipJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 0,
-                rotationMatrix: Mat4.rotate({
-                    angle: -10,
-                    unit: "degrees",
-                    axis: "X"
-                })
-            },
-            {
-                t: 1,
-                rotationMatrix: Mat4.rotate({
-                    angle: 45,
-                    unit: "degrees",
-                    axis: "X"
-                })
-            }
-        ]
-    };
+    // torsoHipJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 0,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: -10,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         },
+    //         {
+    //             t: 1,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: 45,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         }
+    //     ]
+    // };
 
 
 
@@ -410,19 +410,19 @@ export async function buildScene(gl, props) {
 
     // now let's make the neck joint animate
     const neckJoint = headBase.children[0];
-    neckJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 1,
-                rotationMatrix: Mat4.rotate({
-                    angle: 90,
-                    unit: "degrees",
-                    axis: "X"
-                })
-            }
-        ]
-    };
+    // neckJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 1,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: 90,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         }
+    //     ]
+    // };
 
     // I want to try rotating some joints
     // let's bend the elbows to point forward
@@ -439,45 +439,45 @@ export async function buildScene(gl, props) {
 
 
 
-    rightElbowJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 1,
-                rotationMatrix: deltaRotationRight
-            }
-        ]
-    };
+    // rightElbowJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 1,
+    //             rotationMatrix: deltaRotationRight
+    //         }
+    //     ]
+    // };
 
     const rightShoulderJoint = rightArmBase.children[0];
-    rightShoulderJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 1,
-                rotationMatrix: Mat4.rotate({
-                    angle: -30,
-                    unit: "degrees",
-                    axis: "X"
-                })
-            }
-        ]
-    }
+    // rightShoulderJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 1,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: -30,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         }
+    //     ]
+    // }
 
     const rightWristJoint = rightArmBase.children[0].children[0].children[0];
-    rightWristJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 1,
-                rotationMatrix: Mat4.rotate({
-                    angle: -90,
-                    unit: "degrees",
-                    axis: "Z"
-                })
-            }
-        ]
-    };
+    // rightWristJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 1,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: -90,
+    //                 unit: "degrees",
+    //                 axis: "Z"
+    //             })
+    //         }
+    //     ]
+    // };
 
     // now do the left arm
     const leftElbowJoint = leftArmBase.children[0].children[0];
@@ -497,38 +497,38 @@ export async function buildScene(gl, props) {
         axis: "Z"
     });
 
-    leftShoulderJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 1,
-                rotationMatrix: leftShoulderRotation
-            }
-        ]
-    };
+    // leftShoulderJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 1,
+    //             rotationMatrix: leftShoulderRotation
+    //         }
+    //     ]
+    // };
 
     const leftWristJoint = leftArmBase.children[0].children[0].children[0];
-    leftWristJoint.animation = {
-        ...animationProps,
-        keyframes: [
-            {
-                t: 0,
-                rotationMatrix: Mat4.rotate({
-                    angle: -90,
-                    unit: "degrees",
-                    axis: "X"
-                })
-            },
-            {
-                t: 1,
-                rotationMatrix: Mat4.rotate({
-                    angle: 90,
-                    unit: "degrees",
-                    axis: "X"
-                })
-            }
-        ]
-    };
+    // leftWristJoint.animation = {
+    //     ...animationProps,
+    //     keyframes: [
+    //         {
+    //             t: 0,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: -90,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         },
+    //         {
+    //             t: 1,
+    //             rotationMatrix: Mat4.rotate({
+    //                 angle: 90,
+    //                 unit: "degrees",
+    //                 axis: "X"
+    //             })
+    //         }
+    //     ]
+    // };
 
     // we need to place the head and both arms onto the torso
     // get the last joint of the torso

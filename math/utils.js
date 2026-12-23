@@ -253,6 +253,13 @@ export function cartesianToPolar(vec2) {
     };
 }
 
+const degree_1 = degreesToRadians(1);
+const degree_179 = degreesToRadians(179);
+
+export function clampTheta(theta) {
+    return clamp(degree_1, theta, degree_179);
+}
+
 export function polarToCartesian(polar) {
     return new Vec2({
         x: Math.cos(polar.theta),

@@ -2,7 +2,7 @@ import {SceneRoot} from "../scene-root.js";
 import {Camera} from "../camera.js";
 import {Mat4} from "../math/mat4.js";
 import {Vec3} from "../math/vec3.js";
-import {importSceneAsNode} from "../helpers.js";
+import {findNodeByName, importSceneAsNode} from "../helpers.js";
 import {Sphere} from "../meshes/sphere.js";
 import {Color} from "../math/color.js";
 import {Cylinder} from "../meshes/cylinder.js";
@@ -75,23 +75,6 @@ export async function buildScene(gl, props) {
 
     const rightEyeballJoint = findNodeByName("right eyeball", person);
     rightEyeballJoint.addChild(rightEyeball);
-
-    // nose
-
-    const noseCone = new Cone({
-        radius: 0.015,
-        height: 0.015,
-        color: skinColor,
-        rotationMatrix: Mat4.rotate({
-            angle: 90,
-            unit: "degrees",
-            axis: "X"
-        }),
-        translationMatrix: Mat4.translate({z: headRadius + 0.0075}),
-        scaleMatrix: Mat4.scale({x: 0.5})
-    }, gl);
-
-    headSphere.addChild(noseCone);
 
 
     // you know I think in real life there isn't a single neck joint, I guess that's obvious, but it feels like you can roll your head separately from rolling your neck, but what it actually feels like is you are bending the top part of your spine left or right, rather than rotating about a joint
@@ -228,26 +211,39 @@ export async function buildScene(gl, props) {
     const rightForearmSphere = new Sphere({
         radius: 0.025,
         color: skinColor,
-        scaleMatrix: Mat4.scale({z: 6.5, x: 1.3}),
+        scaleMatrix: Mat4.scale({z: 6.5, y: 1.2}),
         translationMatrix: Mat4.translate({z: rightWristDistance / 2})
     }, gl);
 
     rightElbowJoint.addChild(rightForearmSphere);
 
-    const rightHandCone = new Cone({
+    // const rightHandCone = new Cone({
+    //     radius: 0.04,
+    //     height: 0.15,
+    //     scaleMatrix: Mat4.scale({z: 0.3}),
+    //     translationMatrix: Mat4.translate({z: -0.03, x: 0.01}),
+    //     rotationMatrix: Mat4.rotate({
+    //         angle: -15,
+    //         unit: "degrees",
+    //         axis: "Y"
+    //     }).times(Mat4.rotate({
+    //         angle: -90,
+    //         unit: "degrees",
+    //         axis: "X"
+    //     })),
+    //     color: skinColor
+    // }, gl);
+    //
+    // rightWristJoint.addChild(rightHandCone);
+
+    const rightHandSphere = new Sphere({
         radius: 0.04,
-        height: 0.15,
-        scaleMatrix: Mat4.scale({z: 0.3}),
-        translationMatrix: Mat4.translate({z: 0.0}),
-        rotationMatrix: Mat4.rotate({
-            angle: -90,
-            unit: "degrees",
-            axis: "X"
-        }),
-        color: skinColor
+        color: skinColor,
+        scaleMatrix: Mat4.scale({y: 0.4}),
+        translationMatrix: Mat4.translate({z: 0.03, x: 0.01})
     }, gl);
 
-    rightWristJoint.addChild(rightHandCone);
+    rightWristJoint.addChild(rightHandSphere);
 
     // let's make the right pointer finger, I think I'll use scaled spheres, they look more natural than cylinders
 
@@ -366,20 +362,7 @@ export async function buildScene(gl, props) {
     return sceneRoot;
 }
 
-function findNodeByName(name, node) {
-    if (node.name === name) {
-        return node;
-    }
 
-    for (const child of node.children) {
-        const found = findNodeByName(name, child);
-        if (found) {
-            return found;
-        }
-    }
-
-    return null;
-}
 
 
 

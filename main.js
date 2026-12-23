@@ -8,7 +8,7 @@ import {
 import {Vec3} from "./math/vec3.js";
 import {Mat4} from "./math/mat4.js";
 import {
-    cartesianToSpherical, clamp, degreesToRadians,
+    cartesianToSpherical, clamp, clampTheta, degreesToRadians,
     distance,
     isPointInRect,
     sphericalToCartesian
@@ -145,7 +145,10 @@ homeButton.addEventListener("click", () => {
 
 async function updatePointerLock() {
     // activate pointer lock on the canvas if the scene is set to fps mode
-    if (activeScene.isStarted() && !activeScene.isPaused() && activeScene.getCameraMode() === "first-person" && document.pointerLockElement !== canvas) {
+    if (activeScene.isStarted() &&
+        !activeScene.isPaused() &&
+        (activeScene.getCameraMode() === "first-person" || activeScene.getCameraMode() === "first-person-embodied") &&
+        document.pointerLockElement !== canvas) {
         // this can throw errors if done too frequently
         try {
             await canvas.requestPointerLock({unadjustedMovement: true});
@@ -487,6 +490,60 @@ window.addEventListener("mousemove", event => {
             camera.setLocalRotationMatrix(new Mat4({X, Y, Z: newZ}));
 
             // that's all
+            break;
+        }
+        case "first-person-embodied": {
+
+            // we need to grab from the scene a separate pitch node and yaw node
+            // we're not directly changing the camera's local rotation in this case, instead we're rotating the head or the whole body, and that changes the world rotation of the camera
+
+            let deltaX_angle = event.movementX * Math.PI / canvas.width;
+            let deltaY_angle = event.movementY * Math.PI / canvas.height;
+
+            // do pitch first
+
+            const pitchNode = activeScene.getCameraPitchNode();
+
+            // note: we could make a rotation matrix and multiply the current matrix by it
+            // but I think it is more efficient to just manipulate the Z basis vector
+            // this is valid since we're not rolling the camera
+
+            const {
+                theta: pitchTheta,
+                phi: pitchPhi
+            } = cartesianToSpherical(pitchNode.getLocalRotationMatrix().getRotationZ());
+
+            // we're doing the opposite here than what we do in the first-person case because the neck joint +Z is facing forward, whereas the camera +Z is facing backward
+            const newTheta = pitchTheta + deltaY_angle;
+
+            const newPitchZ = sphericalToCartesian({
+                radius: 1,
+                theta: clampTheta(newTheta),
+                phi: pitchPhi
+            });
+
+            // apply
+            pitchNode.setLocalRotationMatrix(Mat4.fromZ(newPitchZ));
+
+            // now do yaw
+
+            const yawNode = activeScene.getCameraYawNode();
+
+            const {
+                theta: yawTheta,
+                phi: yawPhi
+            } = cartesianToSpherical(yawNode.getLocalRotationMatrix().getRotationZ());
+
+            const newPhi = yawPhi - deltaX_angle;
+
+            const newYawZ = sphericalToCartesian({
+                radius: 1,
+                theta: yawTheta,
+                phi: newPhi
+            });
+
+            yawNode.setLocalRotationMatrix(Mat4.fromZ(newYawZ));
+
             break;
         }
     }

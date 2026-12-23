@@ -310,7 +310,20 @@ export function canvasPosToWorld({x, y, canvas, camera}) {
     return camera.getWorldTransform().times(pos_cameraSpace);
 }
 
+export function findNodeByName(name, node) {
+    if (node.name === name) {
+        return node;
+    }
 
+    for (const child of node.children) {
+        const found = findNodeByName(name, child);
+        if (found) {
+            return found;
+        }
+    }
+
+    return null;
+}
 
 
 

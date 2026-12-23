@@ -29,6 +29,9 @@ export class SceneRoot extends SceneNode {
     #elapsedTime = 0; // total delta time since since start of game
     #currentCameraMode = "editor";
     #keyTracker = {};
+    #cameraPitchNode = null;
+    #cameraYawNode = null;
+    #cameraTranslationNode = null;
 
     constructor(props, gl) {
         super(props);
@@ -197,7 +200,7 @@ export class SceneRoot extends SceneNode {
             // recurse down the scene graph, updating animations and integrating physics
             super.updateSubtreeTransform();
             // handle awsd movement
-            if (this.#currentCameraMode === "first-person") {
+            if (this.#currentCameraMode === "first-person" || this.#currentCameraMode === "first-person-embodied") {
                 this.updateCameraPos();
             }
         } else {
@@ -207,7 +210,14 @@ export class SceneRoot extends SceneNode {
     }
 
     // this function moves the camera at a constant velocity in a direction given by which AWSD keys are currently pressed
+    // we need to update this function to handle first-person-embodied mode, in addition to first-person mode
+    // in first-person mode we directly translate this.#activeCamera
+    // in first-person-embodied mode we translate this.#cameraTranslationNode
+    // and I think we should move in the direction of this.#cameraYawNode, but ignore the direction of this.#cameraPitchNode
+    // but we can still access camera dir using the camera node itself, that doesn't change
+    // however we need to look at the camera node's world rotation matrix, not its local matrix
     updateCameraPos() {
+
         const keys = this.#keyTracker;
 
         const shiftDown = keys["ShiftLeft"]?.isPressed || keys["ShiftRight"]?.isPressed;
@@ -223,8 +233,8 @@ export class SceneRoot extends SceneNode {
         if (wDown || sDown) {
             // either are pressed so we will be moving forward or backward
 
-            // we're going to be walking some amount along the local Z axis
-            const cameraDir = this.getActiveCamera().getLocalRotationMatrix().getRotationZ().flip();
+            // we're going to be walking some amount along the Z axis
+            const cameraDir = this.getActiveCamera().getWorldTransform().getRotationZ().flip();
             // but we're walking flat on the xz plane
             let walkDir = new Vec3({...cameraDir, y: 0}).normalize();
 
@@ -244,8 +254,8 @@ export class SceneRoot extends SceneNode {
         if (aDown || dDown) {
             // moving left or right
 
-            // moving along the local X axis
-            const rotX = this.getActiveCamera().getLocalRotationMatrix().getRotationX();
+            // moving along the X axis
+            const rotX = this.getActiveCamera().getWorldTransform().getRotationX();
             // flatten it just in case camera is rolled
             let walkDir = new Vec3({...rotX, y: 0}).normalize();
 
@@ -260,14 +270,23 @@ export class SceneRoot extends SceneNode {
 
         // walk speed and run speed, I'm just trying values to see what feels right
         // these should be parameters of the scene
-        const speed = shiftDown ? 7 : 2;
+        const speed = shiftDown ? 7 : 2.5; // m/s
         const distance = speed * this.#deltaTime / 1000; // deltaTime is in ms
 
+        // we're either going to be translating the camera itself or some ancestor node of it
+        let translationTarget = this.getActiveCamera();
+        if (this.cameraMode === "first-person-embodied" && this.#cameraTranslationNode) {
+            translationTarget = this.#cameraTranslationNode;
+        }
+
         // move distance meters in the walkDir direction
-        let currentPos = this.getActiveCamera().getLocalTranslation();
+        let currentPos = translationTarget.getLocalTranslation();
         currentPos = currentPos.plus(walkDir.times(distance));
-        this.getActiveCamera().setLocalTranslation(currentPos);
+        translationTarget.setLocalTranslation(currentPos);
     }
+
+    // now we need a function to update the camera rotation
+    // this is the code from main.js, we don't need to move it here, but we probably should
 
     detectSubtreeCollisions() {
         if (this.#isStarted && !this.#isPaused) {
@@ -356,6 +375,8 @@ export class SceneRoot extends SceneNode {
         super.draw();
     }
 
+    // the most important purpose of this function is to be called above in SceneRoot.draw for construction of the view matrix and perspective projection matrix
+    // we can modify the details however we want, as long as a Camera instance is returned
     getActiveCamera() {
         if (this.#activeCamera) return this.#activeCamera;
         const cameras = [];
@@ -374,6 +395,29 @@ export class SceneRoot extends SceneNode {
 
     setActiveCamera(camera) {
         this.#activeCamera = camera;
+    }
+
+    // the following three functions are to be used for handling user input while in first-person-embodied mode
+    // there may be instances in the future where we want to switch between the perspective of different people within a scene, but we don't need to handle that case yet
+
+    setCameraPitchNode(sceneNode) {
+        this.#cameraPitchNode = sceneNode;
+    }
+
+    getCameraPitchNode() {
+        return this.#cameraPitchNode;
+    }
+
+    setCameraYawNode(sceneNode) {
+        this.#cameraYawNode = sceneNode
+    }
+
+    getCameraYawNode() {
+        return this.#cameraYawNode;
+    }
+
+    setCameraTranslationNode(sceneNode) {
+        this.#cameraTranslationNode = sceneNode;
     }
 
     // note: the following three functions are inefficient, we should not need to traverse the whole scene graph every frame to identify lights

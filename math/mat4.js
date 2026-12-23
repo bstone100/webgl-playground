@@ -163,6 +163,31 @@ export class Mat4 {
         return new Vec3({x: radiansToDegrees(x), y: radiansToDegrees(y), z: radiansToDegrees(z)});
     }
 
+    static fromEulerDegrees({x = 0, y = 0, z = 0}) {
+        return Mat4.fromEulerRadians({x: degreesToRadians(x), y: degreesToRadians(y), z: degreesToRadians(z)});
+    }
+
+    static fromEulerRadians({x = 0, y = 0, z = 0}) {
+        // applied in order x, y, z: R = Z * Y * X
+
+        let rot = new Mat4;
+
+        if (x !== 0) {
+            const Rx = Mat4.rotate({angle: x, axis: "X"});
+            rot = Rx.times(rot);
+        }
+        if (y !== 0) {
+            const Ry = Mat4.rotate({angle: y, axis: "Y"});
+            rot = Ry.times(rot);
+        }
+        if (z !== 0) {
+            const Rz = Mat4.rotate({angle: z, axis: "Z"});
+            rot = Rz.times(rot);
+        }
+
+        return rot;
+    }
+
     getScaleX() {
         return this.X.length();
     }
@@ -452,11 +477,13 @@ export class Mat4 {
 
     static get randomRotation() {
         // make Z randomly then derive X and Y with cross product
+        return Mat4.fromZ(Vec3.randomUnitVec);
+    }
 
-        let Z = Vec3.randomUnitVec;
-        let X = Vec3.up.cross(Z).normalize();
-        let Y = Z.cross(X).normalize();
-
+    static fromZ(Z) {
+        Z = Z.normalize();
+        const X = Vec3.up.cross(Z).normalize();
+        const Y = Z.cross(X).normalize();
         return new Mat4({X, Y, Z});
     }
 }

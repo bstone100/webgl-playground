@@ -1,5 +1,9 @@
 export const sceneIndex = [
     {
+        name: "Embodied First Person",
+        file: "embodied-first-person.js"
+    },
+    {
         name: "Meshed Skeleton",
         file: "meshed-skeleton.js"
     },

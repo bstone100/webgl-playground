@@ -10,7 +10,7 @@ import {Mat4} from "./math/mat4.js";
 import {
     cartesianToSpherical, clamp, clampTheta, degreesToRadians,
     distance,
-    isPointInRect,
+    isPointInRect, radiansToDegrees,
     sphericalToCartesian
 } from "./math/utils.js";
 import {Ray} from "./math/ray.js";
@@ -575,15 +575,40 @@ window.addEventListener("mousemove", event => {
                         phi
                     } = cartesianToSpherical(jointZ);
 
+                    const newYaw = phi - deltaX_angle;
+
                     const newZ = sphericalToCartesian({
                         radius: 1,
                         theta: clampTheta(theta + deltaY_angle),
-                        phi: phi - deltaX_angle
+                        phi: newYaw
                     });
 
-                    const newRot = Mat4.fromZ(newZ);
+                    let newRot = Mat4.fromZ(newZ);
+
+                    // rightShoulderJoint.setLocalRotationMatrix(newRot);
+
+                    // okay this actually feels pretty cool, it has a learning curve and it can be confusing sometimes, the arm or camera can get lost when you try to switch modes quickly, this aligns with what I was expecting
+                    // now the question is whether this approach should be pursued or abandoned
+                    // I'm pursuing because it's cool, it's a unique game mechanic, at least it's unique to the games I've played, I don't think I've ever played a game where you get independent control over the camera and the arms
+                    // but we're going to need to much more optimization over the arm control
+
+                    // let's start now by mapping shoulder roll to shoulder yaw
+                    // note: I haven't started enforcing joint limits yet, but I should do that right here
+
+                    // okay I said I wanted to map shoulder yaw 90 to roll 0 and yaw 0 to roll 45, let's do that
+
+                    // mapping [0, 90] to [45, 0]
+                    // mapping: roll = (1 - yaw/90) * 45, first clamping yaw into range, or maybe not clamping, we can try both ways, it might be a better effect not to clamp, as long as we observe joint limits for both axes
+                    // remember newYaw is in radians
+
+                    const newRoll = (1 - radiansToDegrees(newYaw) / 90) * 45;
+
+                    // we should roll first, R = pitchYaw * roll
+                    newRot = newRot.times(Mat4.fromEulerDegrees({z: newRoll}));
 
                     rightShoulderJoint.setLocalRotationMatrix(newRot);
+
+
 
                     break;
                 }

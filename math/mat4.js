@@ -1,5 +1,5 @@
 import {Vec4} from "./vec4.js";
-import {cartesianToSpherical, degreesToRadians, radiansToDegrees} from "./utils.js";
+import {degreesToRadians, radiansToDegrees} from "./utils.js";
 import {Vec3} from "./vec3.js";
 
 export class Mat4 {
@@ -170,22 +170,31 @@ export class Mat4 {
     static fromEulerRadians({x = 0, y = 0, z = 0}) {
         // applied in order x, y, z: R = Z * Y * X
 
-        let rot = new Mat4;
+        // wait there is an unnecessary times if we start with identity
+        // let rot = new Mat4;
+        let rot = null;
 
         if (x !== 0) {
-            const Rx = Mat4.rotate({angle: x, axis: "X"});
-            rot = Rx.times(rot);
+            rot = Mat4.rotate({angle: x, axis: "X"});
         }
         if (y !== 0) {
             const Ry = Mat4.rotate({angle: y, axis: "Y"});
-            rot = Ry.times(rot);
+            if (!rot) {
+                rot = Ry;
+            } else {
+                rot = Ry.times(rot);
+            }
         }
         if (z !== 0) {
             const Rz = Mat4.rotate({angle: z, axis: "Z"});
-            rot = Rz.times(rot);
+            if (!rot) {
+                rot = Rz;
+            } else {
+                rot = Rz.times(rot);
+            }
         }
 
-        return rot;
+        return rot ?? new Mat4;
     }
 
     getScaleX() {

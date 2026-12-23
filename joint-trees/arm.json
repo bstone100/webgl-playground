@@ -12,8 +12,8 @@
       "yawMin": -45,
       "pitchMax": 135,
       "pitchMin": -90,
-      "rollMax": 90,
-      "rollMin": -45,
+      "rollMax": 45,
+      "rollMin": -30,
       "children": [
         {
           "name": "elbow joint",

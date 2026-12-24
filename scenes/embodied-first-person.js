@@ -35,7 +35,7 @@ export async function buildScene(gl, props) {
             unit: "degrees",
             axis: "Y"
         }),
-        fieldOfView: 90,
+        fieldOfView: 70,
         near: 0.03
     });
 
@@ -75,6 +75,7 @@ export async function buildScene(gl, props) {
     const rightArm = findNodeByName("right arm base", person);
     const rightShoulderJoint = findNodeByName("shoulder joint", rightArm);
     const rightElbowJoint = findNodeByName("elbow joint", rightArm);
+    const rightWristJoint = findNodeByName("wrist joint", rightArm);
 
     const leftArm = findNodeByName("left arm base", person);
     const leftShoulderJoint = findNodeByName("shoulder joint", leftArm);
@@ -105,6 +106,7 @@ export async function buildScene(gl, props) {
     // it's like if we're in first-person-embodied mode and left mouse is being held down, then let's start by doing nothing
 
     sceneRoot.setRightShoulderJoint(rightShoulderJoint);
+    sceneRoot.setRightWristJoint(rightWristJoint);
 
 
     sceneRoot.addChild(person);

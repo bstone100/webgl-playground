@@ -476,7 +476,7 @@ Okay first things first, let's disconnect yaw from the body and attach it to the
 
 Idea: the wrist controls are very important to table tennis, and we're not going to be able to do everything with just the mouse. I think we could pick two keys on the keyboard like Q and E to engage roll or maybe yaw on the wrist. For pitch of the wrist, I don't know, I'm thinking this might be mapped to yaw of the shoulder. Should investigate how flight simulators handle roll. This would be a skilled maneuver to produce spin on the ball in table tennis.
 
-Anyways I want to now update the camera to always attempt to keep the right hand in view.
+Anyways I want to now update the camera to always attempt to keep the right hand in view. I've got this working now, and it is a good effect, I'm glad I did it, I do think it is a better effect than having the camera and arm track together. I split the code into multiple cases and I've only done the first case, let me commit this code then I'll do the other cases.
 
 
 

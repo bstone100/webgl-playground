@@ -713,6 +713,10 @@ export class SceneNode {
         return this.#currentTranslationMatrix.getTranslation();
     }
 
+    getWorldTranslation() {
+        return this.getWorldTransform().getTranslation();
+    }
+
     // funnel all updates to this.#currentTranslationMatrix through the following two functions so we can invalidate cache
 
     setLocalTranslation(vec3) {

@@ -8,7 +8,7 @@ import {Vec3} from "./math/vec3.js";
 import {PointLight} from "./lights/point-light.js";
 import {SpotLight} from "./lights/spot-light.js";
 import {AmbientLight} from "./lights/ambient-light.js";
-import {clamp} from "./math/utils.js";
+import {cartesianToSpherical, clamp, clampTheta, degreesToRadians, sphericalToCartesian} from "./math/utils.js";
 import {Box} from "./meshes/box.js";
 import {Walls} from "./composite-meshes/walls.js";
 import {Sphere} from "./meshes/sphere.js";
@@ -34,6 +34,7 @@ export class SceneRoot extends SceneNode {
     #cameraYawNode = null;
     #cameraTranslationNode = null;
     #rightShoulderJoint = null;
+    #rightWristJoint = null;
 
     constructor(props, gl) {
         super(props);
@@ -287,6 +288,63 @@ export class SceneRoot extends SceneNode {
         translationTarget.setLocalTranslation(currentPos);
     }
 
+    // for now this only applies to the first-person-embodied camera mode
+    handleCameraRotation(deltaX_angle, deltaY_angle) {
+        // do pitch first
+
+        const pitchNode = this.#cameraPitchNode;
+
+        // note: we could make a rotation matrix and multiply the current matrix by it
+        // but I think it is more efficient to just manipulate the Z basis vector
+        // this is valid since we're not rolling the camera
+
+        const {
+            theta: pitchTheta,
+            phi: pitchPhi
+        } = cartesianToSpherical(pitchNode.getLocalRotationMatrix().getRotationZ());
+
+        // we're doing the opposite here than what we do in the first-person case because the neck joint +Z is facing forward, whereas the camera +Z is facing backward
+        // we need to clamp this given the node's joint angles, that's pitchMax and pitchMin
+        // this may not be a joint so we should verify those properties exist
+
+        // let's ensure we're clamping properly
+        // min and max are saved in degrees
+        // min and max are relative to the starting angle, whatever is stored in the initial rotation matrix
+        // remember, cartesianToSpherical gives theta and phi in a particular notation
+        // theta is relative to the +Y axis, so a pitch of 0 is theta = 90, pitch 90 = theta 180, pitch -90 = theta 0
+        // so we should add 90 to both joint limits
+
+        const newTheta = clamp(degreesToRadians(pitchNode.pitchMin + 90), pitchTheta + deltaY_angle, degreesToRadians(pitchNode.pitchMax + 90));
+
+        const newPitchZ = sphericalToCartesian({
+            radius: 1,
+            theta: clampTheta(newTheta),
+            phi: pitchPhi
+        });
+
+        // apply
+        pitchNode.setLocalRotationMatrix(Mat4.fromZ(newPitchZ));
+
+        // now do yaw
+
+        const yawNode = this.#cameraYawNode;
+
+        const {
+            theta: yawTheta,
+            phi: yawPhi
+        } = cartesianToSpherical(yawNode.getLocalRotationMatrix().getRotationZ());
+
+        const newPhi = clamp(degreesToRadians(yawNode.yawMin), yawPhi - deltaX_angle, degreesToRadians(yawNode.yawMax));
+
+        const newYawZ = sphericalToCartesian({
+            radius: 1,
+            theta: yawTheta,
+            phi: newPhi
+        });
+
+        yawNode.setLocalRotationMatrix(Mat4.fromZ(newYawZ));
+    }
+
     // now we need a function to update the camera rotation
     // this is the code from main.js, we don't need to move it here, but we probably should
 
@@ -428,6 +486,14 @@ export class SceneRoot extends SceneNode {
 
     getRightShoulderJoint() {
         return this.#rightShoulderJoint;
+    }
+
+    setRightWristJoint(joint) {
+        this.#rightWristJoint = joint;
+    }
+
+    getRightWristJoint(joint) {
+        return this.#rightWristJoint;
     }
 
     // note: the following three functions are inefficient, we should not need to traverse the whole scene graph every frame to identify lights

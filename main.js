@@ -450,60 +450,21 @@ window.addEventListener("mousemove", event => {
             break;
         }
         case "first-person": {
-            // we need to handle the event.movementX and event.movementY values
-            // those are global mouse deltas
-
-            // we're going to just be rotating the camera based on these deltas
-            // so what are the steps for this
-
-            // first we convert these linear deltas into a rotation
-
+            // convert linear mouse deltas into a rotation
             // this means we're mapping from [0, canvas size] to [0, 180 degrees]
             // so dragging the cursor from one side of the canvas to the opposite side rotates the camera 180 spherically
+
             let deltaX_angle = event.movementX * Math.PI / canvas.width;
             let deltaY_angle = event.movementY * Math.PI / canvas.height;
 
-            // now we need to add these delta angles to the angles of the camera
-            // those angles are gotten by taking the -Z basis vector of the camera
-            // then convert it to spherical coordinates
-            // then add the deltas
-            // then convert back
-            // then get X and Y with cross product
-            // then update camera rotation with new basis vectors
+            activeScene.handleCameraRotation(deltaX_angle, deltaY_angle);
 
-            const camera = activeScene.getActiveCamera();
-            const cameraZ = camera.getLocalRotationMatrix().getRotationZ();
-
-            const {
-                theta,
-                phi
-            } = cartesianToSpherical(cameraZ);
-
-            const newZ = sphericalToCartesian({
-                radius: 1,
-                theta: clamp(degreesToRadians(1), theta - deltaY_angle, degreesToRadians(179)),
-                phi: phi - deltaX_angle
-            });
-
-            const X = Vec3.up.cross(newZ).normalize();
-            const Y = newZ.cross(X).normalize();
-
-            // now update the camera's rotation matrix
-            camera.setLocalRotationMatrix(new Mat4({X, Y, Z: newZ}));
-
-            // that's all
             break;
         }
         case "first-person-embodied": {
-
-
-
             switch (mouseButtonDown) {
                 // no mouse button
                 case -1: {
-                    // we need to grab from the scene a separate pitch node and yaw node
-                    // we're not directly changing the camera's local rotation in this case, instead we're rotating the head or the whole body, and that changes the world rotation of the camera
-
                     const deltaX_angle = event.movementX * Math.PI / canvas.width;
                     const deltaY_angle = event.movementY * Math.PI / canvas.height;
 
@@ -519,8 +480,6 @@ window.addEventListener("mousemove", event => {
                     // this is the arm control mode
                     // I want to start by controlling the right shoulder only
                     // we will map pitch and yaw to pitch and yaw of the right shoulder joint
-                    // we need a smart way to access it here
-                    // I think a reference to it should be set directly to it on the scene root as we did above
 
                     const rightShoulderJoint = activeScene.getRightShoulderJoint();
 
@@ -551,24 +510,10 @@ window.addEventListener("mousemove", event => {
 
                     let newRot = Mat4.fromZ(newZ);
 
-                    // rightShoulderJoint.setLocalRotationMatrix(newRot);
+                    // map shoulder roll to shoulder yaw
+                    // when the shoulder is at minimum yaw, put it at maximum roll
+                    // when the shoulder is at maximum yaw, put it at minimum roll
 
-                    // okay this actually feels pretty cool, it has a learning curve and it can be confusing sometimes, the arm or camera can get lost when you try to switch modes quickly, this aligns with what I was expecting
-                    // now the question is whether this approach should be pursued or abandoned
-                    // I'm pursuing because it's cool, it's a unique game mechanic, at least it's unique to the games I've played, I don't think I've ever played a game where you get independent control over the camera and the arms
-                    // but we're going to need to much more optimization over the arm control
-
-                    // let's start now by mapping shoulder roll to shoulder yaw
-                    // note: I haven't started enforcing joint limits yet, but I should do that right here
-
-                    // okay I said I wanted to map shoulder yaw 90 to roll 0 and yaw 0 to roll 45, let's do that
-
-                    // mapping [0, 90] to [45, 0]
-                    // mapping: roll = (1 - yaw/90) * 45, first clamping yaw into range, or maybe not clamping, we can try both ways, it might be a better effect not to clamp, as long as we observe joint limits for both axes
-                    // remember newYaw is in radians
-
-                    // we should clamp roll too, but since we're tying it to yaw, that's not necessary
-                    // but let's update this mapping code to use joint limits
                     const rollMin = degreesToRadians(rightShoulderJoint.rollMin);
                     const rollMax = degreesToRadians(rightShoulderJoint.rollMax);
                     const newRoll = lerp(rollMin, rollMax, 1 - toT(yawMin, yawMax, newYaw));
@@ -576,96 +521,45 @@ window.addEventListener("mousemove", event => {
                     // we should roll first, R = pitchYaw * roll
                     newRot = newRot.times(Mat4.fromEulerRadians({z: newRoll}));
 
-                    // I want to grab the world position of the wrist prior to rotating the shoulder
+                    // grab the world position of the wrist prior to rotating the shoulder
                     const rightWristJoint = activeScene.getRightWristJoint();
                     const beforeWristWorldPos = rightWristJoint.getWorldTranslation();
 
                     // now rotate the shoulder, which moves the wrist
                     rightShoulderJoint.setLocalRotationMatrix(newRot);
 
-                    // alright now what I want to do is to try to keep the right hand within the viewport by moving the camera when the hand gets near the edge of the viewport
-                    // what are we really testing for
-                    // I think we are testing to see if the hand within the viewing frustum
-                    // or perhaps a cone
-                    // I think a cone might be easier to test than a frustum
-                    // the cone is relative to where the camera is pointing, with the camera -Z ray going straight through the middle of the cone
-                    // that being said, a frustum that takes into account the aspect ratio of the canvas might be desirable
-                    // anyways how do we know where the hand it relatively
-                    // we just take a vector from the camera to the hand, some point on the hand, say either the wrist joint or the aabb center or whatever
-                    // then find the angle between that vector and the camera direction, that's doable with the dot product
-                    // that angle can be directly compared to the camera fov, I think
-                    // the camera fov, it should be noted, in camera.js is being used to directly calculate the height of the viewport, whereas the viewport width is the height times the aspect ratio
-                    // so the camera fov angle gives us a narrower cone than the viewport width
-                    // that's not a big deal though
-
-                    // so why don't we get started by finding the angle between the camera direction and the hand
-                    // we will use a vector to the wrist joint for simplicity
-                    // get the wrist joint
-                    // note that we should compare these vectors in world space, or at least in the same coordinate space
-
-
+                    // grab the new world position of the wrist
                     const afterWristWorldPos = rightWristJoint.getWorldTranslation();
+
                     const camera = activeScene.getActiveCamera();
                     const cameraWorldPos = camera.getWorldTranslation();
                     const cameraWorldDir = camera.getWorldTransform().getRotationZ().flip();
+
                     const beforeCameraToWrist = beforeWristWorldPos.minus(cameraWorldPos).normalize();
                     const afterCameraToWrist = afterWristWorldPos.minus(cameraWorldPos).normalize();
 
-                    // I want a before and after wristAngle
+                    // we need to compare the before and after angle of the wrist, relative to the camera, in order to decide if we should re-orient the camera at all
 
                     const beforeWristAngle = Math.acos(cameraWorldDir.dot(beforeCameraToWrist));
                     const afterWristAngle = Math.acos(cameraWorldDir.dot(afterCameraToWrist));
                     const deltaWristAngle = afterWristAngle - beforeWristAngle;
 
-
-                    // let's find the difference between the before and after wrist position, that's the direction of motion, we don't really care about the magnitude
-                    const wristMotionDirection = afterWristWorldPos.minus(beforeWristWorldPos).normalize();
-
-                    // now we have a lot more information to work with
-                    // we can compare both the before wrist angle and the after wrist angle to the edge angle
-
+                    // we are testing whether the wrist is within the field of view cone (viewport)
                     const coneEdgeAngle = degreesToRadians(camera.fieldOfView / 2);
 
-                    // actually there are more cases
-                    // either inside the frame or outside the frame
-                    // if inside the frame and not near the edge, do nothing
-                    // if inside the frame and near the edge and moving toward the edge, move the camera toward the edge too
-                    // if outside the frame and moving away from the edge, move the camera toward the edge, chasing the arm
-                    // if outside the frame and moving toward the edge, move the camera toward the edge, meeting the arm at the edge
+                    // we're handling only these two specific cases
+                    // case 1: wrist was previously in the viewport and now it's outside of the viewport
+                    // case 2: wrist was already outside of the viewport and now it's moving further away from the viewport
+                    if ((beforeWristAngle < coneEdgeAngle && afterWristAngle >= coneEdgeAngle) ||
+                        (beforeWristAngle >= coneEdgeAngle && afterWristAngle > beforeWristAngle)) {
 
-                    console.log({
-                        // beforeWristAngle: radiansToDegrees(beforeWristAngle),
-                        // afterWristAngle: radiansToDegrees(afterWristAngle),
-                        deltaWristAngle: radiansToDegrees(deltaWristAngle),
-                        // coneEdgeAngle: radiansToDegrees(coneEdgeAngle)
-                    });
-
-                    // let's go through each case carefully
-                    if (beforeWristAngle < coneEdgeAngle && afterWristAngle < coneEdgeAngle) {
-                        // do nothing
-                        // console.log("case 1");
-                    } else if (beforeWristAngle < coneEdgeAngle && afterWristAngle >= coneEdgeAngle) {
-                        console.log("case 2");
-
-                        // right now I'm seeing this code work correctly when I move the wrist to the top, left, right of the viewport, but it's not working consistently when I move the wrist to the bottom
-                        // if I fudge slerpT up a bit, that does fix it
-                        // if we handle the other cases, we shouldn't need to fudge anything
-
-                        // note: there is always the option of picking a new camera direction and then animating to it
-                        // but I think we should reserve that for cases where it's really necessary
-                        // I don't think the wrist should technically ever get lost out of view, I don't see why we would ever want to let that happen
-                        // once all this code is working, among other things we will need to implement proper body rotation so that the whole body is involved with the camera rotation, especially including the arms which will start moving with the camera after some threshold
+                        // the following two lines mean: try to rotate the camera by exactly deltaWristAngle degrees, in the direction of the wrist
 
                         const slerpT = deltaWristAngle / afterWristAngle;
                         const newCameraWorldDir = slerp(cameraWorldDir, afterCameraToWrist, slerpT);
 
-                        const deltaCameraDirAngle = Math.acos(cameraWorldDir.dot(newCameraWorldDir));
+                        // we need to pass newCameraWorldDir to SceneRoot.handleCameraRotation as separate x and y delta angles
 
-                        // now we need to pass this as deltas to activeScene.handleCameraRotation
-                        // that function would handle distributing the deltas to whichever joints it wants
-                        // let's calculate camera deltas using the before and after camera world direction vectors
-                        // convert both to spherical and take the differences between theta and phi
-                        // that function will clamp to body joint limits
                         const {
                             theta: beforeTheta,
                             phi: beforePhi
@@ -678,169 +572,12 @@ window.addEventListener("mousemove", event => {
 
                         const cameraDeltaPhi = afterPhi - beforePhi;
                         const cameraDeltaTheta = afterTheta - beforeTheta;
-                        console.log({
-                            // cameraDeltaPhi: radiansToDegrees(cameraDeltaPhi),
-                            // cameraDeltaTheta: radiansToDegrees(cameraDeltaTheta),
-                            // slerpT,
-                            // cameraWorldDir,
-                            // newCameraWorldDir,
-                            deltaCameraDirAngle: radiansToDegrees(deltaCameraDirAngle)
-                        })
                         activeScene.handleCameraRotation(-cameraDeltaPhi, cameraDeltaTheta); // just flipping values till it works
-                    } else if (beforeWristAngle >= coneEdgeAngle && afterWristAngle > beforeWristAngle) {
-                        console.log("case 3");
-
-                        // in this case the wrist was already beyond the edge, and now it's moved even further from the edge
-
-                        // I think we want to handle this case the same way we handle case 2
-                        // just keep following the wrist
-                        // perhaps we fudge the numbers up a bit to chase the wrist down
-
-                        // this works properly, no need to fudge numbers, I'm glad
-
-                        const slerpT = deltaWristAngle / afterWristAngle;
-                        const newCameraWorldDir = slerp(cameraWorldDir, afterCameraToWrist, slerpT);
-
-                        const {
-                            theta: beforeTheta,
-                            phi: beforePhi
-                        } = cartesianToSpherical(cameraWorldDir);
-
-                        const {
-                            theta: afterTheta,
-                            phi: afterPhi
-                        } = cartesianToSpherical(newCameraWorldDir);
-
-                        const cameraDeltaPhi = afterPhi - beforePhi;
-                        const cameraDeltaTheta = afterTheta - beforeTheta;
-                        activeScene.handleCameraRotation(-cameraDeltaPhi, cameraDeltaTheta);
-
-                    } else if (beforeWristAngle >= coneEdgeAngle && afterWristAngle < beforeWristAngle && afterWristAngle >= coneEdgeAngle) {
-                        console.log("case 4");
-
-                        // in this case the wrist was beyond the edge and now it's moving back toward the edge, but it's still beyond the edge
-
-                        // I think now that we are slerping, the same code as case 2 should work here
-                        // I will test
-                        // so I think the case 2 code should work for all cases now
-
-                        // no this doesn't work, we still need to invert something
-                        // let's think this through
-                        // I'm observing in this case that the camera is traveling in the same direction as the wrist, which is the opposite of what we want
-                        // right it's because deltaWristAngle is negative
-                        // so we're going to need to tweak the following two lines a bit
-
-                        // do we still want to slerp from cameraWorldDir to afterCamraToWrist?
-                        // yes we do
-                        // do we still want to slerp deltaWristAngle degrees?
-                        // yes but a positive amount
-                        // do we still get t by dividing delta over afterWristAngle?
-                        // yes
-                        // so just make delta positive
-
-                        // yeah this works, I'm just not sure if I like the effect, it doesn't quite feel right since the camera moves in the opposite direction than the user is used to given moving their mouse like that
-                        // I think I'll get rid of it and do nothing in this case
-                        // and instead I will make it less likely for this to happen, meaning make it less likely for the wrist to get out of the viewport
-
-                        const slerpT = Math.abs(deltaWristAngle) / afterWristAngle;
-                        const newCameraWorldDir = slerp(cameraWorldDir, afterCameraToWrist, slerpT);
-
-                        const {
-                            theta: beforeTheta,
-                            phi: beforePhi
-                        } = cartesianToSpherical(cameraWorldDir);
-
-                        const {
-                            theta: afterTheta,
-                            phi: afterPhi
-                        } = cartesianToSpherical(newCameraWorldDir);
-
-                        const cameraDeltaPhi = afterPhi - beforePhi;
-                        const cameraDeltaTheta = afterTheta - beforeTheta;
-                        activeScene.handleCameraRotation(-cameraDeltaPhi, cameraDeltaTheta);
-
-
-                    } else if (beforeWristAngle >= coneEdgeAngle && afterWristAngle < coneEdgeAngle) {
-                        console.log("case 5");
-
-                        // in this case the wrist was beyond the edge and now it's back within the cone
-
-                        // I don't think we need to do anything here
-                    }
-
-                    // we need to handle the rest of the cases, otherwise we won't see the effect even if it's correct
-                    // well hold on, that's not true, if the above case worked properly then it should be getting called repeatedly
-                    // yeah I was right, when case 2 is working correct, the next cases are rarer, but they still happen
-                    // let's handle them correctly
-                    // need to do some testing to ensure they're firing
-
-
-
-
-                    // then we can check to see if the direction of motion is moving the wrist closer to or further from the camera
-                    // but no maybe we don't care about the distance to the camera, we care about the distance to edge
-                    // so actually what we need is the before and after wristAngle, which will tell us if the wrist has moved closer to or away from the center of the viewing frustum
-
-                    // now compare against camera.fov / 2
-                    if (afterWristAngle >= degreesToRadians(camera.fieldOfView / 2)) {
-                        // out of range, we need to adjust the camera
-                        // console.log("out of range");
-                        // this code works
-                        // now we need to figure out how to move the camera
-
-                        // should we assume that the delta angle is a small amount or should we let it be anything
-                        // I think we should assume its a very small amount, assuming every time it goes out of frame we move the camera
-                        // so let's just shift the camera enough to get the wrist back into the frame
-                        // we will need to both pitch and yaw the camera (neck joint)
-                        // we should pitch and yaw in the direction of the wrist, but how much
-                        // we already have the answer, it's the same amounts we moved the shoulder by
-                        // so just apply the same delta angles to the neck joint as we did to the shoulder which put the wrist in this new position
-                        // we should take the code from the no mouse button case and move it to a function in SceneRoot that we can call again right here
-
-                        // let's see if this works
-                        // it works and this is a pretty good effect, I can tell already
-                        // but let's make the cone more narrow, I'm noticing that the hand can get stuck outside of the cone, and then you have to center the hand within the viewport to move it back
-                        // actually wait no that is just a flaw in this implementation since right now you are able to move the camera such that the wrist is completely out of frame
-                        // I do have an idea though, so the annoying case is when the wrist is out of frame and you are trying to pull it back into frame, but the camera is moving in the same direction as the wrist, so it doesn't come back into frame
-                        // in that case, the wristAngle should be getting smaller every frame, or mousemove event, in that case we definitely don't want to move the camera in the same direction as the wrist moves
-                        // we should either keep the camera still or we could even move the camera in the opposite direction
-                        // I like the idea of doing the opposite direction because it will make the wrist come into frame twice as fast
-
-                        // so how do we tell the difference between the two cases
-                        // the first case is when the wrist is inside the frame and heading outwards to the edge
-                        // the second case is when the wrist is outside of the frame and coming back inwards to the edge
-
-                        // actually there are more cases
-                        // either inside the frame or outside the frame
-                        // if inside the frame and not near the edge, do nothing
-                        // if inside the frame and near the edge and moving toward the edge, move the camera toward the edge too
-                        // if outside the frame and moving away from the edge, move the camera toward the edge, chasing the arm
-                        // if outside the frame and moving toward the edge, move the camera toward the edge, meeting the arm at the edge
-
-
-                        // okay what I see above is that we are always going to be moving the camera toward the edge or doing nothing to it
-                        // in one case, to do that we will need to flip the delta angles
-
-                        // now, we will need to be careful near the edge so as not to cause jittering and weird behavior, which I think I was already seeing
-                        // I think we can avoid jittering by determining which direction the wrist is moving
-                        // also, I think we need to be more advanced than just moving in the same or opposite direction as the wrist
-                        // I think we actually need to calculate a new direction for the camera that will bring it closest to the wrist
-                        // yes it is lame to just go in the same direction
-                        // whatever let's just start by handling the different cases better
-
-                        // note: I think the right way to form a direction vector here is to take the wrist world position, before and after applying rotation to the shoulder
-                        // let's try that
-
-
-                        // activeScene.handleCameraRotation(deltaX_angle, deltaY_angle);
                     }
 
                     break;
                 }
             }
-
-
-
         }
     }
 });

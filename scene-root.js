@@ -289,64 +289,71 @@ export class SceneRoot extends SceneNode {
     }
 
     // for now this only applies to the first-person-embodied camera mode
+    // we can also handle first-person mode here
     handleCameraRotation(deltaX_angle, deltaY_angle) {
-        // do pitch first
+        if (this.cameraMode === "first-person") {
+            const camera = this.getActiveCamera();
+            const cameraZ = camera.getLocalRotationMatrix().getRotationZ();
 
-        const pitchNode = this.#cameraPitchNode;
+            const {
+                theta,
+                phi
+            } = cartesianToSpherical(cameraZ);
 
-        // note: we could make a rotation matrix and multiply the current matrix by it
-        // but I think it is more efficient to just manipulate the Z basis vector
-        // this is valid since we're not rolling the camera
+            const newZ = sphericalToCartesian({
+                radius: 1,
+                theta: clampTheta(theta - deltaY_angle),
+                phi: phi - deltaX_angle
+            });
 
-        const {
-            theta: pitchTheta,
-            phi: pitchPhi
-        } = cartesianToSpherical(pitchNode.getLocalRotationMatrix().getRotationZ());
+            // now update the camera's rotation matrix
+            camera.setLocalRotationMatrix(Mat4.fromZ(newZ));
 
-        // we're doing the opposite here than what we do in the first-person case because the neck joint +Z is facing forward, whereas the camera +Z is facing backward
-        // we need to clamp this given the node's joint angles, that's pitchMax and pitchMin
-        // this may not be a joint so we should verify those properties exist
+        } else if (this.cameraMode === "first-person-embodied") {
+            // note: we could make a rotation matrix and multiply the current matrix by it
+            // but I think it is more efficient to just manipulate the Z basis vector
+            // this is valid since we're not rolling the camera
 
-        // let's ensure we're clamping properly
-        // min and max are saved in degrees
-        // min and max are relative to the starting angle, whatever is stored in the initial rotation matrix
-        // remember, cartesianToSpherical gives theta and phi in a particular notation
-        // theta is relative to the +Y axis, so a pitch of 0 is theta = 90, pitch 90 = theta 180, pitch -90 = theta 0
-        // so we should add 90 to both joint limits
+            const pitchNode = this.#cameraPitchNode;
 
-        const newTheta = clamp(degreesToRadians(pitchNode.pitchMin + 90), pitchTheta + deltaY_angle, degreesToRadians(pitchNode.pitchMax + 90));
+            const {
+                theta: pitchTheta,
+                phi: pitchPhi
+            } = cartesianToSpherical(pitchNode.getLocalRotationMatrix().getRotationZ());
 
-        const newPitchZ = sphericalToCartesian({
-            radius: 1,
-            theta: clampTheta(newTheta),
-            phi: pitchPhi
-        });
+            // clamp theta to the joint's pitch min and max
+            const newTheta = clamp(degreesToRadians(pitchNode.pitchMin + 90), pitchTheta + deltaY_angle, degreesToRadians(pitchNode.pitchMax + 90));
 
-        // apply
-        pitchNode.setLocalRotationMatrix(Mat4.fromZ(newPitchZ));
+            const newPitchZ = sphericalToCartesian({
+                radius: 1,
+                theta: clampTheta(newTheta),
+                phi: pitchPhi
+            });
 
-        // now do yaw
+            // apply
+            pitchNode.setLocalRotationMatrix(Mat4.fromZ(newPitchZ));
 
-        const yawNode = this.#cameraYawNode;
+            // now do yaw
 
-        const {
-            theta: yawTheta,
-            phi: yawPhi
-        } = cartesianToSpherical(yawNode.getLocalRotationMatrix().getRotationZ());
+            const yawNode = this.#cameraYawNode;
 
-        const newPhi = clamp(degreesToRadians(yawNode.yawMin), yawPhi - deltaX_angle, degreesToRadians(yawNode.yawMax));
+            const {
+                theta: yawTheta,
+                phi: yawPhi
+            } = cartesianToSpherical(yawNode.getLocalRotationMatrix().getRotationZ());
 
-        const newYawZ = sphericalToCartesian({
-            radius: 1,
-            theta: yawTheta,
-            phi: newPhi
-        });
+            // clamp phi to the joint's yaw min and max
+            const newPhi = clamp(degreesToRadians(yawNode.yawMin), yawPhi - deltaX_angle, degreesToRadians(yawNode.yawMax));
 
-        yawNode.setLocalRotationMatrix(Mat4.fromZ(newYawZ));
+            const newYawZ = sphericalToCartesian({
+                radius: 1,
+                theta: yawTheta,
+                phi: newPhi
+            });
+
+            yawNode.setLocalRotationMatrix(Mat4.fromZ(newYawZ));
+        }
     }
-
-    // now we need a function to update the camera rotation
-    // this is the code from main.js, we don't need to move it here, but we probably should
 
     detectSubtreeCollisions() {
         if (this.#isStarted && !this.#isPaused) {

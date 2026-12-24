@@ -634,80 +634,30 @@ window.addEventListener("mousemove", event => {
                     // if outside the frame and moving toward the edge, move the camera toward the edge, meeting the arm at the edge
 
                     console.log({
-                        beforeWristAngle: radiansToDegrees(beforeWristAngle),
-                        afterWristAngle: radiansToDegrees(afterWristAngle),
+                        // beforeWristAngle: radiansToDegrees(beforeWristAngle),
+                        // afterWristAngle: radiansToDegrees(afterWristAngle),
                         deltaWristAngle: radiansToDegrees(deltaWristAngle),
-                        coneEdgeAngle: radiansToDegrees(coneEdgeAngle)
+                        // coneEdgeAngle: radiansToDegrees(coneEdgeAngle)
                     });
 
                     // let's go through each case carefully
                     if (beforeWristAngle < coneEdgeAngle && afterWristAngle < coneEdgeAngle) {
                         // do nothing
-                        console.log("case 1");
+                        // console.log("case 1");
                     } else if (beforeWristAngle < coneEdgeAngle && afterWristAngle >= coneEdgeAngle) {
                         console.log("case 2");
 
-                        // we we're inside the cone and now we're outside of it
-                        // move the camera to keep the wrist inside of the cone
-                        // it's not enough to just move the camera with the same deltas
-                        // can we calculate exactly where to point the camera so that afterWristWorldPos is inside the new cone?
-                        // there isn't one answer, but there is I think one position that is the smallest amount of change from the previous camera position
-                        // shit I don't know the answer to this, but I'm quite certain it can be solved analytically
-                        // maybe we could make use of the vector from the camera to the new wrist pos, if we aligned camera -z with that vector, then that would place in the wrist in the center of the viewport
-                        // we don't want to move camera -z all the way there because that would be a sharp jump
-                        // we want to move camera -z the bare minimum
-                        // but that means the correct answer is somewhere along the vec3 slerp path from current camera -z to new wrist dir
-                        // so there is some t value which would give us the right camera -z
-                        // how to get that t value
-                        // what if we chose some vector that is a part of the starting cone which is the closest to the new wrist dir vector
-                        // and we moved it to set it equal to the new wrist dir
-                        // however much we had to move it to place it ther is how much we will move the camera -z
-                        // I think this would work
-                        // how do we find the vector on the starting cone that is closest to the new wrist dir vector
-                        // okay I've remembered a few things
-                        // first, one trick for firing a ray at a cone is to put the ray into cone space
-                        // second, there is a way to calculate the shortest distance from a point to a plane
-                        // we need the surface normal of the cone
-                        // yeah I remember how to do this
-                        // you need the surface normal of the side of the cone N, and you project P-C onto N using the dot product to give you the length of the projection
-                        // then the projection length * N is the vector taking you from the surface to P, or the other way around which is what we want
-                        // we need to go from P to the surfce, that's P + that vector flipped
-                        // then once you have the point on the cone surface, we use a vector from it to the camera as our cone edge vector
-                        // then we compare that vector to the new wrist direction vector and see how much we need to pitch and yaw to align those two vectors
-                        // then we apply that pitch and yaw amount to the camera -z to finally get the new camera orientation
+                        // right now I'm seeing this code work correctly when I move the wrist to the top, left, right of the viewport, but it's not working consistently when I move the wrist to the bottom
+                        // if I fudge slerpT up a bit, that does fix it
+                        // if we handle the other cases, we shouldn't need to fudge anything
 
-                        // alright this is a bit more complicated than I was hoping but whatever, it is important because we will need it for all of the cases
+                        // note: there is always the option of picking a new camera direction and then animating to it
+                        // but I think we should reserve that for cases where it's really necessary
+                        // I don't think the wrist should technically ever get lost out of view, I don't see why we would ever want to let that happen
+                        // once all this code is working, among other things we will need to implement proper body rotation so that the whole body is involved with the camera rotation, especially including the arms which will start moving with the camera after some threshold
 
-                        // one idea to ensure that we are chasing the wrist at the correct speed, we could move camera -Z by the same number of degrees as the difference between the before and after wrist angles
-                        // so we are moving camera -z towards wrist dir along a spherical path
-                        // we can directly call camera_-z = slerp(camera_-z, newWristDir, (afterWristAngle - beforeWristAngle) / afterWristAngle)
-                        // I think that will work
-
-                        // let's try this
-                        // pretty sure this is right, could be totally wrong
-                        // now, I think that what should happen is that applying this rotation to the camera will orient the camera such that the wrist angle is back to being the before wrist angle, that is the intended effect
-                        // so we're basically trying to reverse the wrist angle delta and put the wrist back to where it was previously, relative to the camera
                         const slerpT = deltaWristAngle / afterWristAngle;
                         const newCameraWorldDir = slerp(cameraWorldDir, afterCameraToWrist, slerpT);
-
-                        // let's calculate how many degrees slerp actually changed the camera direction vector
-                        // I am trying to make this number be equal to deltaWristAngle
-                        // I see what's going on
-                        // it's actually fairly close to my surprise, but off by a pretty big margin anyways
-                        // example: deltaWristAngle 0.0532, deltaCameraDirAngle: 0.0517
-                        // example: deltaWristAngle: 0.0955, deltaCameraDirAngle: 0.0929
-                        // that's off by between 0.0015 and 0.0026
-                        // example: deltaWrist 3.291, deltaCamera 3.166
-                        // that's off by more than 0.1
-                        // hmm, not certain what to do, maybe I shouldn't have expected higher accuracy... hmm
-                        // it's okay if this value is greater than the wrist delta
-
-                        // let me try adding over estimating this value
-                        // also, I'm not even certain that this strategy makes sense
-                        // also I see nonsense values when not going in the top right
-                        // all I had to do was flip theta again lol, no surprise, that fixed things
-                        // and I have to say, this effect is really good so it was worth the effort, fortunately
-
 
                         const deltaCameraDirAngle = Math.acos(cameraWorldDir.dot(newCameraWorldDir));
 
@@ -726,47 +676,103 @@ window.addEventListener("mousemove", event => {
                             phi: afterPhi
                         } = cartesianToSpherical(newCameraWorldDir);
 
-                        // this might work, who knows, let's try now
-                        // this is bugged, I think it's taking us in the opposite direction
-                        // I was moving the wrist towards the top right of the viewport
-                        // I see cameraDeltaPhi -0.127, cameraDeltaTheta -0.084, slerpT 0.004
-                        // beforeWristAngle was 34.86, afterWristAngle is 35.016
-                        // in the next callback, beforeWristAngle is 35.078
-                        // that means the camera must have moved toward the bottom left, I think, since the wrist angle had increased since the last callback
-                        // I think those deltas seem correct
-                        // I might just try flipping some delta values, could also print the vectors and check them
-                        // it looks like I might need to just flip theta, actually no hold on
-                        // newCameraWorldDir looks correct to me, at least it's in the correct direction, I don't know about the magnitude
-                        // so why is the wrist becoming further away from the camera
-                        // i'm gonna try flipping both deltas, that seemed to do the trick mostly, I don't know why
-
-                        // okay with the values flipped my logic is working, however it's only staying in case 2 for a few successive events
-                        // the beforeWristAngle is decreasing, but not enough
-                        // the rotation is increasing the wrist with a delta of around 0.06
-                        // and then in the next callback I see it around 0.04 less, let me log the single angular delta between the old and new camera vectors
-
-
                         const cameraDeltaPhi = afterPhi - beforePhi;
                         const cameraDeltaTheta = afterTheta - beforeTheta;
                         console.log({
-                            cameraDeltaPhi: radiansToDegrees(cameraDeltaPhi),
-                            cameraDeltaTheta: radiansToDegrees(cameraDeltaTheta),
-                            slerpT,
-                            cameraWorldDir,
-                            newCameraWorldDir,
+                            // cameraDeltaPhi: radiansToDegrees(cameraDeltaPhi),
+                            // cameraDeltaTheta: radiansToDegrees(cameraDeltaTheta),
+                            // slerpT,
+                            // cameraWorldDir,
+                            // newCameraWorldDir,
                             deltaCameraDirAngle: radiansToDegrees(deltaCameraDirAngle)
                         })
                         activeScene.handleCameraRotation(-cameraDeltaPhi, cameraDeltaTheta); // just flipping values till it works
                     } else if (beforeWristAngle >= coneEdgeAngle && afterWristAngle > beforeWristAngle) {
                         console.log("case 3");
+
+                        // in this case the wrist was already beyond the edge, and now it's moved even further from the edge
+
+                        // I think we want to handle this case the same way we handle case 2
+                        // just keep following the wrist
+                        // perhaps we fudge the numbers up a bit to chase the wrist down
+
+                        // this works properly, no need to fudge numbers, I'm glad
+
+                        const slerpT = deltaWristAngle / afterWristAngle;
+                        const newCameraWorldDir = slerp(cameraWorldDir, afterCameraToWrist, slerpT);
+
+                        const {
+                            theta: beforeTheta,
+                            phi: beforePhi
+                        } = cartesianToSpherical(cameraWorldDir);
+
+                        const {
+                            theta: afterTheta,
+                            phi: afterPhi
+                        } = cartesianToSpherical(newCameraWorldDir);
+
+                        const cameraDeltaPhi = afterPhi - beforePhi;
+                        const cameraDeltaTheta = afterTheta - beforeTheta;
+                        activeScene.handleCameraRotation(-cameraDeltaPhi, cameraDeltaTheta);
+
                     } else if (beforeWristAngle >= coneEdgeAngle && afterWristAngle < beforeWristAngle && afterWristAngle >= coneEdgeAngle) {
                         console.log("case 4");
+
+                        // in this case the wrist was beyond the edge and now it's moving back toward the edge, but it's still beyond the edge
+
+                        // I think now that we are slerping, the same code as case 2 should work here
+                        // I will test
+                        // so I think the case 2 code should work for all cases now
+
+                        // no this doesn't work, we still need to invert something
+                        // let's think this through
+                        // I'm observing in this case that the camera is traveling in the same direction as the wrist, which is the opposite of what we want
+                        // right it's because deltaWristAngle is negative
+                        // so we're going to need to tweak the following two lines a bit
+
+                        // do we still want to slerp from cameraWorldDir to afterCamraToWrist?
+                        // yes we do
+                        // do we still want to slerp deltaWristAngle degrees?
+                        // yes but a positive amount
+                        // do we still get t by dividing delta over afterWristAngle?
+                        // yes
+                        // so just make delta positive
+
+                        // yeah this works, I'm just not sure if I like the effect, it doesn't quite feel right since the camera moves in the opposite direction than the user is used to given moving their mouse like that
+                        // I think I'll get rid of it and do nothing in this case
+                        // and instead I will make it less likely for this to happen, meaning make it less likely for the wrist to get out of the viewport
+
+                        const slerpT = Math.abs(deltaWristAngle) / afterWristAngle;
+                        const newCameraWorldDir = slerp(cameraWorldDir, afterCameraToWrist, slerpT);
+
+                        const {
+                            theta: beforeTheta,
+                            phi: beforePhi
+                        } = cartesianToSpherical(cameraWorldDir);
+
+                        const {
+                            theta: afterTheta,
+                            phi: afterPhi
+                        } = cartesianToSpherical(newCameraWorldDir);
+
+                        const cameraDeltaPhi = afterPhi - beforePhi;
+                        const cameraDeltaTheta = afterTheta - beforeTheta;
+                        activeScene.handleCameraRotation(-cameraDeltaPhi, cameraDeltaTheta);
+
+
                     } else if (beforeWristAngle >= coneEdgeAngle && afterWristAngle < coneEdgeAngle) {
                         console.log("case 5");
+
+                        // in this case the wrist was beyond the edge and now it's back within the cone
+
+                        // I don't think we need to do anything here
                     }
 
                     // we need to handle the rest of the cases, otherwise we won't see the effect even if it's correct
                     // well hold on, that's not true, if the above case worked properly then it should be getting called repeatedly
+                    // yeah I was right, when case 2 is working correct, the next cases are rarer, but they still happen
+                    // let's handle them correctly
+                    // need to do some testing to ensure they're firing
 
 
 

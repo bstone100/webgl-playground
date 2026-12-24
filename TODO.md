@@ -442,6 +442,8 @@ There is a lot of good info in Google I/O 2011: WebGL Techniques and Performance
 
 But anyways I will get back to performance when I hit more slowdowns, for now I'm going to go back to the stick figure and turn it into a real man.
 
+I wonder if there would be any performance benefit to doing the full getWorldTransform chain in the vertex shader rather than on the CPU. The downside would be it getting calculated unneedingly for every vertex, but if it is significantly faster to run on the GPU than maybe it is worth doing, maybe also we should investigate compute shaders, and seeing if we can make some sort of pipeline where we pass in a chain of matrices, multiply them, and then get out some object's world transform. I'm only wondering about this direction because I'm getting some deep hierarchies with having hands.
+
 
 ### Mesh for stick figure notes
 

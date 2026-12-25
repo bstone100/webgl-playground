@@ -112,6 +112,9 @@ export async function buildScene(gl, props) {
     sceneRoot.setNeckJoint(neckJoint)
     sceneRoot.setTorsoJoint(torsoJoint);
 
+    // after the torso, I think we should just rotate the whole body, rather than the node that owns the legs, which I guess doesn't really need to exist
+    sceneRoot.setBodyNode(person);
+
 
     sceneRoot.addChild(person);
 

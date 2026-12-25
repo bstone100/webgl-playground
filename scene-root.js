@@ -37,6 +37,7 @@ export class SceneRoot extends SceneNode {
     #rightWristJoint = null;
     #neckJoint = null;
     #torsoJoint = null;
+    #bodyNode = null;
 
     constructor(props, gl) {
         super(props);
@@ -340,6 +341,9 @@ export class SceneRoot extends SceneNode {
             // apply
             pitchNode.setLocalRotationMatrix(Mat4.fromZ(newPitchZ));
 
+
+
+
             // now do yaw
 
             // we need to check the yaw of the neck joint specifically
@@ -395,7 +399,7 @@ export class SceneRoot extends SceneNode {
                 this.#neckJoint.setLocalRotationMatrix(Mat4.fromZ(newYawZ));
             } else if ((currentNeckJointYaw >= preferredNeckYawMax && deltaX_angle < 0) ||
                        (currentNeckJointYaw <= preferredNeckYawMin && deltaX_angle > 0)) {
-                console.log("case 2");
+
 
                 // okay this code works in the case when we're moving to the left, but it is not doing what we want when we start moving to the right again
                 // that situation should fall under case 1, but it's coming here because the check is insufficient
@@ -409,15 +413,54 @@ export class SceneRoot extends SceneNode {
                     phi: currentTorsoJointYaw
                 } = cartesianToSpherical(torsoJointZ);
 
-                const newPhi = currentTorsoJointYaw - deltaX_angle;
 
-                const newTorsoZ = sphericalToCartesian({
-                    radius: 1,
-                    theta: currentTorsoJointTheta,
-                    phi: newPhi
-                });
 
-                this.#torsoJoint.setLocalRotationMatrix(Mat4.fromZ(newTorsoZ));
+                // now as a subset of this case, we need to control what happens when the torso joint reaches its preferred yaw limits
+                // note that this chain of if statements can and should be made into a loop that starts at the eyes and traverses the joints in the tree down to the base
+                // for now we'll keep this explicitly written
+
+                // we have the current torso yaw, let's run the same check on it that we do above for the neck yaw
+
+                const preferredTorsoYawMax = degreesToRadians(this.#torsoJoint.preferredYawMax);
+                const preferredTorsoYawMin = degreesToRadians(this.#torsoJoint.preferredYawMin);
+
+                if ((currentTorsoJointYaw < preferredTorsoYawMax && currentTorsoJointYaw > preferredTorsoYawMin) ||
+                    (currentTorsoJointYaw >= preferredTorsoYawMax && deltaX_angle >= 0) ||
+                    (currentTorsoJointYaw <= preferredTorsoYawMin && deltaX_angle <= 0)) {
+                    console.log("case 2");
+                    // within range case, rotate the torso
+
+                    const newPhi = currentTorsoJointYaw - deltaX_angle;
+
+                    const newTorsoZ = sphericalToCartesian({
+                        radius: 1,
+                        theta: currentTorsoJointTheta,
+                        phi: newPhi
+                    });
+
+                    this.#torsoJoint.setLocalRotationMatrix(Mat4.fromZ(newTorsoZ));
+
+                } else if ((currentTorsoJointYaw >= preferredTorsoYawMax && deltaX_angle < 0) ||
+                           (currentTorsoJointYaw <= preferredTorsoYawMin && deltaX_angle > 0)) {
+                    console.log("case 3");
+                    // out of range case, rotate the base of the body
+
+                    const bodyZ = this.#bodyNode.getLocalRotationMatrix().getRotationZ();
+                    const {
+                        theta: currentBodyTheta,
+                        phi: currentBodyYaw
+                    } = cartesianToSpherical(bodyZ);
+
+                    const newPhi = currentBodyYaw - deltaX_angle;
+
+                    const newBodyZ = sphericalToCartesian({
+                        radius: 1,
+                        theta: currentBodyTheta,
+                        phi: newPhi
+                    });
+
+                    this.#bodyNode.setLocalRotationMatrix(Mat4.fromZ(newBodyZ));
+                }
             }
         }
     }
@@ -576,6 +619,10 @@ export class SceneRoot extends SceneNode {
 
     setTorsoJoint(joint) {
         this.#torsoJoint = joint;
+    }
+
+    setBodyNode(node) {
+        this.#bodyNode = node;
     }
 
     // note: the following three functions are inefficient, we should not need to traverse the whole scene graph every frame to identify lights

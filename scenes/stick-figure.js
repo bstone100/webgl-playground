@@ -365,6 +365,8 @@ export async function buildScene(gl, props) {
                 rollEnabled: true,
                 yawMax: 90,
                 yawMin: -90,
+                preferredYawMax: 30,
+                preferredYawMin: -30,
                 pitchMax: 90,
                 pitchMin: -90,
                 rollMax: 80,

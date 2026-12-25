@@ -11,10 +11,16 @@ export class Joint extends SceneNode {
             rollEnabled = false,
             yawMax = 45,
             yawMin = -45,
+            preferredYawMax = 45,
+            preferredYawMin = -45,
             pitchMax = 45,
             pitchMin = -45,
+            preferredPitchMax = 45,
+            preferredPitchMin = -45,
             rollMax = 45,
             rollMin = -45,
+            preferredRollMax = 45,
+            preferredRollMin = -45,
             distanceFromParentJoint,
             distanceToTip
         } = props;
@@ -24,10 +30,16 @@ export class Joint extends SceneNode {
         this.rollEnabled = rollEnabled;
         this.yawMax = yawMax;
         this.yawMin = yawMin;
+        this.preferredYawMax = preferredYawMax;
+        this.preferredYawMin = preferredYawMin;
         this.pitchMax = pitchMax;
         this.pitchMin = pitchMin;
+        this.preferredPitchMax = preferredPitchMax;
+        this.preferredPitchMin = preferredPitchMin;
         this.rollMax = rollMax;
         this.rollMin = rollMin;
+        this.preferredRollMax = preferredRollMax;
+        this.preferredRollMin = preferredRollMin;
         this.distanceFromParentJoint = distanceFromParentJoint;
         this.distanceToTip = distanceToTip;
 

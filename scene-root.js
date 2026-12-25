@@ -35,6 +35,8 @@ export class SceneRoot extends SceneNode {
     #cameraTranslationNode = null;
     #rightShoulderJoint = null;
     #rightWristJoint = null;
+    #neckJoint = null;
+    #torsoJoint = null;
 
     constructor(props, gl) {
         super(props);
@@ -314,6 +316,11 @@ export class SceneRoot extends SceneNode {
             // but I think it is more efficient to just manipulate the Z basis vector
             // this is valid since we're not rolling the camera
 
+            // we need to update this function to rotate the different joints of the body appropriately
+            // we'll start with yaw
+            // we'll give the neck joint a yaw range of [-30, 30] degrees in which it can yaw, and then beyond that, a lower joint will take over
+            // we need to measure neck joint yaw
+
             const pitchNode = this.#cameraPitchNode;
 
             const {
@@ -335,23 +342,83 @@ export class SceneRoot extends SceneNode {
 
             // now do yaw
 
-            const yawNode = this.#cameraYawNode;
+            // we need to check the yaw of the neck joint specifically
+            // so should have direct references here to the neck joint and the hip joint
+            // in general we will probably need references to the whole body in embodied mode, evidently
+            // note: we may ditch the pitchNode and yawNode variables
 
+            // okay first check yaw of neck joint
+            // take local rotation matrix Z, convert to spherical, take phi
+            const neckJointZ = this.#neckJoint.getLocalRotationMatrix().getRotationZ();
             const {
-                theta: yawTheta,
-                phi: yawPhi
-            } = cartesianToSpherical(yawNode.getLocalRotationMatrix().getRotationZ());
+                theta: currentNeckJointTheta,
+                phi: currentNeckJointYaw
+            } = cartesianToSpherical(neckJointZ);
 
-            // clamp phi to the joint's yaw min and max
-            const newPhi = clamp(degreesToRadians(yawNode.yawMin), yawPhi - deltaX_angle, degreesToRadians(yawNode.yawMax));
+            // we're assuming for now that the initial value is 0, but it could be something else
 
-            const newYawZ = sphericalToCartesian({
-                radius: 1,
-                theta: yawTheta,
-                phi: newPhi
-            });
+            // now we need to see if this yaw value goes past a 30, -30 joint limit range
+            // this is narrower than the max and min of this joint
+            // in real life the joints can extend further than what is comfortable
+            // in a game, this could be simulated using the angular velocity or acceleration of the joint
+            // but we're gonna keep things simple for now
+            // I have written in stick-figure.js a yaw min and max for the neck of 90 and -90
+            // we could divide these values by 3, but it's probably better to be explicit and add more joint properties stating 30 and -30
+            // these properties could be like comfortableYawMin, comfortableYawMax, that's a silly name, how about "preferred"
 
-            yawNode.setLocalRotationMatrix(Mat4.fromZ(newYawZ));
+            // okay now compare currentNeckJointYaw with neckJoint.preferredYawMin and neckJoint.preferredYawMax
+            // three cases, it's within range, and it's out of range on either side, let's handle them explicitly
+
+            const preferredNeckYawMax = degreesToRadians(this.#neckJoint.preferredYawMax);
+            const preferredNeckYawMin = degreesToRadians(this.#neckJoint.preferredYawMin);
+
+            if ((currentNeckJointYaw < preferredNeckYawMax && currentNeckJointYaw > preferredNeckYawMin) ||
+                (currentNeckJointYaw >= preferredNeckYawMax && deltaX_angle >= 0) ||
+                (currentNeckJointYaw <= preferredNeckYawMin && deltaX_angle <= 0)) {
+
+                console.log("case 1");
+
+                // within range case, handle by yawing the neck
+
+                // clamp phi to the joint's yaw min and max
+                // we don't need to clamp yaw in this case, we already know it's within range
+                // it may be the case that once the whole body is connected to camera rotation, we won't need to check the absolute joint limits
+                // const newPhi = clamp(degreesToRadians(yawNode.yawMin), yawPhi - deltaX_angle, degreesToRadians(yawNode.yawMax));
+                const newPhi = currentNeckJointYaw - deltaX_angle;
+
+                const newYawZ = sphericalToCartesian({
+                    radius: 1,
+                    theta: currentNeckJointTheta,
+                    phi: newPhi
+                });
+
+                this.#neckJoint.setLocalRotationMatrix(Mat4.fromZ(newYawZ));
+            } else if ((currentNeckJointYaw >= preferredNeckYawMax && deltaX_angle < 0) ||
+                       (currentNeckJointYaw <= preferredNeckYawMin && deltaX_angle > 0)) {
+                console.log("case 2");
+
+                // okay this code works in the case when we're moving to the left, but it is not doing what we want when we start moving to the right again
+                // that situation should fall under case 1, but it's coming here because the check is insufficient
+                // we need to also look at the delta yaw to see which direction we're yawing
+
+                // out of range case, handle by yawing the torso instead
+
+                const torsoJointZ = this.#torsoJoint.getLocalRotationMatrix().getRotationZ();
+                const {
+                    theta: currentTorsoJointTheta,
+                    phi: currentTorsoJointYaw
+                } = cartesianToSpherical(torsoJointZ);
+
+                const newPhi = currentTorsoJointYaw - deltaX_angle;
+
+                const newTorsoZ = sphericalToCartesian({
+                    radius: 1,
+                    theta: currentTorsoJointTheta,
+                    phi: newPhi
+                });
+
+                this.#torsoJoint.setLocalRotationMatrix(Mat4.fromZ(newTorsoZ));
+            }
         }
     }
 
@@ -501,6 +568,14 @@ export class SceneRoot extends SceneNode {
 
     getRightWristJoint(joint) {
         return this.#rightWristJoint;
+    }
+
+    setNeckJoint(joint) {
+        this.#neckJoint = joint;
+    }
+
+    setTorsoJoint(joint) {
+        this.#torsoJoint = joint;
     }
 
     // note: the following three functions are inefficient, we should not need to traverse the whole scene graph every frame to identify lights

@@ -105,8 +105,12 @@ export async function buildScene(gl, props) {
     // this is a subset of the first-person-embodied camera mode
     // it's like if we're in first-person-embodied mode and left mouse is being held down, then let's start by doing nothing
 
+    const torsoJoint = findNodeByName("lower torso joint", person);
+
     sceneRoot.setRightShoulderJoint(rightShoulderJoint);
     sceneRoot.setRightWristJoint(rightWristJoint);
+    sceneRoot.setNeckJoint(neckJoint)
+    sceneRoot.setTorsoJoint(torsoJoint);
 
 
     sceneRoot.addChild(person);
